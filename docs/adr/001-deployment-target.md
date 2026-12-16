@@ -1,13 +1,15 @@
 # ADR-001: Deployment target: our own Linux server, deployed by GitHub Actions
 
-- **Status:** Accepted (approach). Server details are pending.
-- **Date:** 2026-12-15
+- **Status:** Accepted. Object storage is still to be chosen.
+- **Date:** 2026-12-15. Revised the same day: no Docker, and the server's existing PostgreSQL is used.
 - **Decided by:** Product owner
 - **Affects:** 02 (RSVP-11), 05 (RSVP-14), 18 (RSVP-27), 36 (RSVP-45), 48 (RSVP-57), 53 (RSVP-62)
 
 ## Context
 
-The product owner will provide a server for the application and wants GitHub Actions to deploy it. The app needs:
+The product owner provided a server: Ubuntu 26.04 LTS, 2 vCPU, about 6 GB RAM. They want GitHub Actions to deploy to it, and the software installed directly on the server, not in containers. The server already runs PostgreSQL 18, which has an empty `rsvp` database for this app.
+
+The app needs:
 
 - the Next.js web process
 - a background worker for email jobs and the reminder sweep
@@ -17,41 +19,61 @@ The product owner will provide a server for the application and wants GitHub Act
 
 ## Decision
 
-**Runtime.** Docker Engine with Docker Compose on the server, one Compose project per environment.
+**Runtime.** Everything runs directly on the server, with no Docker or other containers.
 
-**Services:**
-
-| Service | What it runs |
+| Component | How it runs |
 |---|---|
-| `web` | The Next.js production build (`output: "standalone"`). |
-| `worker` | The same image with a different command: pg-boss consumers and the reminder scheduler. |
-| `db` | PostgreSQL on a named volume, reachable only inside the Docker network. A managed PostgreSQL can replace it later by changing `DATABASE_URL`. |
-| `proxy` | Caddy as the reverse proxy, with automatic HTTPS from Let's Encrypt. |
-| `storage` | MinIO, an S3-compatible store, on the same server. Any S3-compatible bucket can replace it through configuration. |
+| Node.js 24 LTS | Installed from the NodeSource apt repository, at `/usr/bin/node`. |
+| `rsvps-web` | A systemd service that runs the Next.js standalone build (`server.js`) on `127.0.0.1:3000` as the `deploy` user. |
+| `rsvps-worker` | A systemd service that runs `worker/index.mjs`: pg-boss consumers and the reminder scheduler (ADR-013). |
+| PostgreSQL 18 | The server's existing PostgreSQL. The app uses database `rsvp` and logs in as `rsvp_app`, which can create tables in schema `public`. |
+| Caddy | Installed from Caddy's apt repository. It is the reverse proxy for `rsvp.itmfx.co`, with automatic HTTPS from Let's Encrypt. |
+| Object storage | Not decided yet; see "Still to decide". |
+
+The service and proxy configuration is kept in [`deploy/`](../../deploy/README.md) in this repository.
+
+**Layout on the server:**
+
+| Path | Contents |
+|---|---|
+| `/opt/rsvps/.env` | Application secrets: `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_SECRET`. Owner `deploy`, mode `600`. |
+| `/opt/rsvps/releases/<commit sha>/` | One release: `server.js`, `.next/`, `public/`, `worker/index.mjs` and `migrate/index.mjs`. |
+| `/opt/rsvps/current` | A symlink to the live release. Both services run from it. |
 
 **Pipeline (GitHub Actions):**
 
-1. **On every pull request:** lint, type-check, run unit and API tests against a PostgreSQL service container, and build.
-2. **On merge to `main`:** build the Docker image and push it to GitHub Container Registry (GHCR), tagged with the commit SHA.
-3. **Deploy:** connect to the server over SSH as a dedicated `deploy` user, with an SSH key stored as a GitHub Actions secret. Then pull the image, run database migrations, restart `web` and `worker`, and check `/api/health`.
-4. **Production deploys** go through a GitHub environment that needs manual approval.
+1. **On every pull request:** lint, type-check, run unit and API tests against a PostgreSQL service container on the GitHub runner, and build. Containers on GitHub's runners are only for CI; nothing runs in containers on the server.
+2. **On merge to `main`:** build the release bundle on the runner using Node 24: the Next.js standalone output, the worker and the migration script. The runner and the server are both x86-64 Linux, so the bundle runs on the server as built.
+3. **Deploy**, in the GitHub environment `production`, which only `main` may use:
+   1. Copy the bundle over SSH as `deploy` and unpack it into `releases/<sha>`.
+   2. Run `node migrate/index.mjs`.
+   3. Point `current` at the new release and restart both services.
+   4. Check `/api/health` through Caddy. If the check fails, point `current` back at the previous release and restart.
+4. Keep the last five releases.
+5. When ticket 05 adds the deploy job, the `production` environment gets a required reviewer, so deploys wait for approval.
 
 **Secrets:**
 
-- Application secrets live on the server in a `.env` file (owner `deploy`, mode `600`) and in GitHub environment secrets. They are never committed to the repository.
-- Servers are reached with SSH keys, not passwords. Password login for the `deploy` user is disabled.
+- The GitHub environment `production` holds `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and `DEPLOY_HOST` as secrets, and `DEPLOY_USER` as a variable.
+- Application secrets exist only in the server's `.env`. They are never in the repository or in GitHub.
+- The `deploy` user logs in with an SSH key only; it has no password. Through sudo it may only restart and check `rsvps-web` and `rsvps-worker`.
 
-**Environments.** We start with one environment on the provided server. Staging comes later, when a second server or a second Compose project is set up.
+The manual workflow **Server check** (`.github/workflows/server-check.yml`) confirms that GitHub Actions can reach the server.
 
-## Still to confirm
+## Still to decide
 
-- Server OS and size. Ubuntu LTS (24.04 or 26.04) with 2 vCPU and 4 GB RAM is a comfortable minimum.
-- The domain name(s) that will point at the server, for HTTPS.
-- Whether Docker is already installed, and whether ports 80 and 443 are free.
-- The email provider (ticket 36). Any provider with a send API and bounce webhooks will do, for example Amazon SES, Postmark or Resend.
+- **Object storage, before ticket 18.** Options:
+  - local disk under `/opt/rsvps/storage`, behind the `StoragePort` interface
+  - Garage, an S3-compatible server installed directly on the server
+  - an external S3-compatible bucket
+- **Email provider**, in ticket 36.
+- **DNS:** an A record pointing `rsvp.itmfx.co` at the server. Caddy gets the certificate as soon as the record exists.
+- **Network and login hardening of the server**, in ticket 53.
 
 ## Consequences
 
 - We run PostgreSQL ourselves, so backups and restore drills (ticket 53) are our job, not a provider's.
-- A single server is a single point of failure. Meeting the 99.9% availability target (HLR §5) depends on ticket 53, and possibly on moving to a managed database later.
-- Rollback means redeploying the previous image tag. That only works if migrations stay backwards-compatible (expand, then contract).
+- A single server is a single point of failure. Meeting the 99.9% availability target (HLR §5) depends on ticket 53.
+- Rollback means pointing `current` at the previous release. That only works if migrations stay backwards-compatible (expand, then contract; ADR-010).
+- Node.js and Caddy come from their own apt repositories. Ubuntu's automatic updates cover only Ubuntu's own packages, so updating Node.js and Caddy is a manual task, or ticket 53 adds those repositories to the automatic updates.
+- Other software on the server must leave ports 80 and 443 (Caddy) and 3000 (the app) free.

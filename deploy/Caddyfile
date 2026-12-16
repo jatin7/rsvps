@@ -1,0 +1,12 @@
+# /etc/caddy/Caddyfile on the server. Caddy gets and renews the HTTPS
+# certificate by itself once rsvp.itmfx.co points at the server.
+rsvp.itmfx.co {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+
+	# Shown while the app is not running yet, or is restarting.
+	handle_errors 502 503 {
+		header Retry-After 30
+		respond "RSVP is being set up. Please check back soon." 503
+	}
+}

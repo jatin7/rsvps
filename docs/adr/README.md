@@ -13,7 +13,7 @@ To change a decision, edit its ADR, or add a new ADR that supersedes it. Then up
 | ADR | Decision | Status |
 |---|---|---|
 | [000](000-stack.md) | Technology stack | Accepted |
-| [001](001-deployment-target.md) | Deploy to our own Linux server with GitHub Actions | Accepted (approach); server details pending |
+| [001](001-deployment-target.md) | Deploy to our own Linux server with GitHub Actions, without Docker | Accepted; object storage still to choose |
 | [002](002-registration.md) | Open signup, with an "invite only" switch | Proposed |
 | [003](003-manager-scope.md) | The MANAGER role covers only assigned events | Proposed |
 | [004](004-family-fan-out.md) | Every family member with an email gets the invitation | Proposed |

@@ -1,0 +1,3 @@
+# /etc/sudoers.d/rsvps-deploy (mode 440). The deploy user may restart and
+# check the app's two services, and nothing else.
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart rsvps-web.service, /usr/bin/systemctl restart rsvps-worker.service, /usr/bin/systemctl is-active rsvps-web.service, /usr/bin/systemctl is-active rsvps-worker.service
