@@ -8,6 +8,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 02:** done. The application skeleton is in place, with a health check and the standard error format.
 - **Ticket 03:** done. PostgreSQL with Drizzle, migrations, and a seed for the roles. No features yet.
 - **Ticket 04:** done. The API test harness: real route handlers against a real PostgreSQL, one database per test file, a recording email port, and the clock as a parameter ([docs/testing.md](docs/testing.md)).
+- **Ticket 05:** done. CI on every pull request, and deploys to production after approval, with rollback ([docs/deploy.md](docs/deploy.md)). There is no staging for now.
 
 ## Getting started
 
@@ -36,6 +37,7 @@ The app refuses to start if a required setting in `.env.local` is missing or mal
 | `npm run db:seed` | Creates the roles, and locally a sample admin. |
 | `npm run db:reset` | Drops everything, then migrates and seeds. Local databases only. |
 | `npm run db:generate` | Writes a migration from schema changes. |
+| `npm run release:bundle` | After a build, packs the release the server runs (`dist/`). `release:check` tries it ([docs/deploy.md](docs/deploy.md)). |
 
 `GET /api/health` reports the app version and whether the database answers. It returns 200 when the database is up and 503 when it is not.
 
@@ -51,13 +53,18 @@ The app refuses to start if a required setting in `.env.local` is missing or mal
 | `scripts/` | Build and database commands. |
 | `src/lib/` | Code shared by browser and server: utilities, validation schemas, API types. |
 | `tests/` | `unit/` and `api/` tests, and `support/`, the API test harness ([docs/testing.md](docs/testing.md)). |
-| `deploy/` | Server configuration (ADR-001). |
+| `deploy/` | Server configuration (ADR-001), and `scripts/release.sh`, which deploys and rolls back on the server. |
+| `.github/` | CI, deploy and rollback workflows, and Dependabot ([docs/deploy.md](docs/deploy.md)). |
 
 Import from `src/` with the `@/` alias, for example `import { env } from "@/server/env"`.
 
 Query the database through Drizzle (`db()` from `@/server/db/client`). SQL built from strings fails lint; see [docs/database.md](docs/database.md).
 
 Every API error uses one format: `{ "error": { "code", "message", "fields?" } }`. Throw an `ApiError` (or let Zod validation fail) inside a handler wrapped in `withErrorHandling`. Any other error is logged on the server and answered with a generic 500, with no stack trace.
+
+## Making a change
+
+Work on a branch and open a pull request. It can merge only when CI's two checks pass, **Checks** and **Secret scan**; nobody can push to `main` directly. A merge deploys to production after a reviewer approves it. [docs/deploy.md](docs/deploy.md) covers deploys and rollbacks.
 
 ## How the work is organised
 

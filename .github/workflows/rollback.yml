@@ -1,0 +1,59 @@
+name: Rollback
+
+# Run by hand when a release misbehaves: Actions > Rollback > Run workflow.
+# Points production back at an earlier release that is still on the server
+# (the last five are kept) and restarts it. It does not undo database
+# migrations. Needs the same approval as a deploy. See docs/deploy.md.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: >-
+          Commit SHA of the release to go back to. Leave empty for the
+          release that was live before the current one.
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Roll back production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - name: Check the input
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [[ -n $RELEASE && ! $RELEASE =~ ^[0-9a-f]{7,40}$ ]]; then
+            echo "::error::'release' must be a commit SHA, or empty."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions
+            deploy/scripts
+
+      - uses: ./.github/actions/ssh-setup
+        with:
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+
+      - name: Roll back
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          RELEASE: ${{ inputs.release }}
+        run: >-
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- rollback $RELEASE
+          < deploy/scripts/release.sh

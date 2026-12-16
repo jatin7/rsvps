@@ -1,0 +1,23 @@
+# Weekly pull requests for outdated npm packages and GitHub Actions. Each
+# runs through CI like any other change. Security fixes arrive as soon as an
+# advisory is published (Dependabot security updates, a repository setting).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]

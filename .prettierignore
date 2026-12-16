@@ -6,3 +6,4 @@ next-env.d.ts
 # Docs are formatted by hand.
 *.md
 drizzle
+dist
