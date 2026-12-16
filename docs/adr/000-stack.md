@@ -20,7 +20,7 @@ The product is a mobile-first web app. It has a public RSVP flow that needs no l
   - the database-backed job queue (ADR-013)
 - **Object storage:** S3-compatible storage for flyers and export files. The provider is in ADR-001.
 - **Email:** a managed transactional email provider behind an `EmailPort` interface. The provider is chosen in ticket 36.
-- **Package manager:** pnpm.
+- **Package manager:** npm, which ships with Node.js. `package-lock.json` is committed and CI installs with `npm ci`. (Changed from pnpm on 2026-12-15 in ticket 02: the tickets use npm scripts, and npm needs nothing extra installed.)
 
 ## Consequences
 

@@ -4,7 +4,47 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 
 ## Status
 
-Ticket 01 is in progress: the architecture and product decisions are recorded, and most are awaiting product-owner sign-off. There is no application code yet.
+- **Ticket 01:** in progress. The architecture and product decisions are recorded, and most await product-owner sign-off.
+- **Ticket 02:** done. The application skeleton is in place, with a health check and the standard error format, but no features yet.
+
+## Getting started
+
+You need Node.js 24 or later (see `.nvmrc`).
+
+```sh
+npm ci
+cp .env.example .env.local   # then fill in the values
+npm run dev                  # http://localhost:3000
+```
+
+The app refuses to start if a required setting in `.env.local` is missing or malformed, and says which one.
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Development server with hot reload. |
+| `npm run build` | Production build (`.next/standalone`, with static assets copied in). |
+| `npm start` | Runs the production build. |
+| `npm run lint` | ESLint. |
+| `npm run typecheck` | Generates Next.js route types, then runs `tsc --noEmit`. |
+| `npm test` | Vitest. |
+| `npm run format` | Prettier. Use `format:check` to only check. |
+
+`GET /api/health` reports the app version and whether the database answers. It returns 200 when the database is up and 503 when it is not.
+
+## Code layout
+
+| Path | Contents |
+|---|---|
+| `app/` | Pages and layouts. |
+| `app/api/v1/` | Route handlers for the versioned API. Paths with no handler return a JSON 404. |
+| `src/server/` | Server-only code: settings (`env.ts`), database, HTTP errors, and later domain services, auth, email and jobs. |
+| `src/lib/` | Code shared by browser and server: utilities, validation schemas, API types. |
+| `tests/` | Unit tests now; API and end-to-end tests from ticket 04. |
+| `deploy/` | Server configuration (ADR-001). |
+
+Import from `src/` with the `@/` alias, for example `import { env } from "@/server/env"`.
+
+Every API error uses one format: `{ "error": { "code", "message", "fields?" } }`. Throw an `ApiError` (or let Zod validation fail) inside a handler wrapped in `withErrorHandling`. Any other error is logged on the server and answered with a generic 500, with no stack trace.
 
 ## How the work is organised
 

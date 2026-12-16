@@ -1,0 +1,22 @@
+/**
+ * The one error shape every API response uses:
+ * `{ "error": { "code", "message", "fields?" } }`.
+ * `fields` maps a field name to its messages, for validation errors.
+ */
+export type ErrorCode =
+  | "validation"
+  | "unauthorized"
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "rate_limited"
+  | "internal_error"
+  | "service_unavailable";
+
+export interface ErrorEnvelope {
+  error: {
+    code: ErrorCode;
+    message: string;
+    fields?: Record<string, string[]>;
+  };
+}

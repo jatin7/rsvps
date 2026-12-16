@@ -13,8 +13,13 @@ Every input has to be validated on the server. The same rules should give guests
 
 - **Zod** schemas define every request body, query string and environment variable.
 - Schemas are shared by client forms (react-hook-form) and server handlers. **The server is the authority.**
-- Validation failures return `422` with per-field errors in one consistent shape: `{ error: "validation", fields: { name: [messages] } }`.
-- Environment variables are validated at start-up. The app refuses to start if a required one is missing.
+- Validation failures return `422` in the standard error envelope (ticket 02), with per-field messages keyed by field path:
+
+  ```json
+  { "error": { "code": "validation", "message": "Some fields are invalid.", "fields": { "name": ["Enter a name"] } } }
+  ```
+
+- Environment variables are validated at start-up (`src/server/env.ts`, called from `instrumentation.ts`). The app refuses to start if one is missing or malformed, and names it without echoing its value.
 
 ## Consequences
 
