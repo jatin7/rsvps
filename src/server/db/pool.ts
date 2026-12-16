@@ -1,23 +1,30 @@
 import { Pool } from "pg";
 import { env } from "@/server/env";
 
+/** A PostgreSQL pool with the project's connection settings. */
+export function createPool(connectionString: string, max = 10): Pool {
+  const created = new Pool({
+    connectionString,
+    max,
+    connectionTimeoutMillis: 5_000,
+    idleTimeoutMillis: 30_000,
+    application_name: "rsvps",
+    // Sessions work in UTC, so dates computed in SQL never depend on the
+    // server's time zone.
+    options: "-c TimeZone=UTC",
+  });
+  // An idle client losing its connection must not crash the process.
+  created.on("error", (error) => {
+    console.error("PostgreSQL pool error:", error.message);
+  });
+  return created;
+}
+
 // Kept on globalThis so hot reloads in development reuse one pool.
 const globalForDb = globalThis as typeof globalThis & { rsvpsPool?: Pool };
 
-/** The shared PostgreSQL connection pool, created on first use. */
+/** The app's shared pool, created on first use. */
 export function pool(): Pool {
-  if (!globalForDb.rsvpsPool) {
-    const created = new Pool({
-      connectionString: env().DATABASE_URL,
-      max: 10,
-      connectionTimeoutMillis: 5_000,
-      idleTimeoutMillis: 30_000,
-    });
-    // An idle client losing its connection must not crash the process.
-    created.on("error", (error) => {
-      console.error("PostgreSQL pool error:", error.message);
-    });
-    globalForDb.rsvpsPool = created;
-  }
+  globalForDb.rsvpsPool ??= createPool(env().DATABASE_URL);
   return globalForDb.rsvpsPool;
 }

@@ -5,15 +5,18 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 ## Status
 
 - **Ticket 01:** in progress. The architecture and product decisions are recorded, and most await product-owner sign-off.
-- **Ticket 02:** done. The application skeleton is in place, with a health check and the standard error format, but no features yet.
+- **Ticket 02:** done. The application skeleton is in place, with a health check and the standard error format.
+- **Ticket 03:** done. PostgreSQL with Drizzle, migrations, and a seed for the roles. No features yet.
 
 ## Getting started
 
-You need Node.js 24 or later (see `.nvmrc`).
+You need Node.js 24 or later (see `.nvmrc`) and PostgreSQL 18, installed directly (no Docker). [docs/database.md](docs/database.md) shows how to install it and create a development database.
 
 ```sh
 npm ci
 cp .env.example .env.local   # then fill in the values
+npm run db:migrate           # create the tables
+npm run db:seed              # roles, plus a sample admin locally
 npm run dev                  # http://localhost:3000
 ```
 
@@ -28,6 +31,10 @@ The app refuses to start if a required setting in `.env.local` is missing or mal
 | `npm run typecheck` | Generates Next.js route types, then runs `tsc --noEmit`. |
 | `npm test` | Vitest. |
 | `npm run format` | Prettier. Use `format:check` to only check. |
+| `npm run db:migrate` | Applies pending migrations. |
+| `npm run db:seed` | Creates the roles, and locally a sample admin. |
+| `npm run db:reset` | Drops everything, then migrates and seeds. Local databases only. |
+| `npm run db:generate` | Writes a migration from schema changes. |
 
 `GET /api/health` reports the app version and whether the database answers. It returns 200 when the database is up and 503 when it is not.
 
@@ -37,12 +44,17 @@ The app refuses to start if a required setting in `.env.local` is missing or mal
 |---|---|
 | `app/` | Pages and layouts. |
 | `app/api/v1/` | Route handlers for the versioned API. Paths with no handler return a JSON 404. |
-| `src/server/` | Server-only code: settings (`env.ts`), database, HTTP errors, and later domain services, auth, email and jobs. |
+| `src/server/` | Server-only code: settings (`env.ts`), database (`db/`), HTTP errors, and later domain services, auth, email and jobs. |
+| `src/server/db/schema/` | Table definitions (Drizzle). |
+| `drizzle/` | Generated SQL migrations. Committed and reviewed. |
+| `scripts/` | Build and database commands. |
 | `src/lib/` | Code shared by browser and server: utilities, validation schemas, API types. |
 | `tests/` | Unit tests now; API and end-to-end tests from ticket 04. |
 | `deploy/` | Server configuration (ADR-001). |
 
 Import from `src/` with the `@/` alias, for example `import { env } from "@/server/env"`.
+
+Query the database through Drizzle (`db()` from `@/server/db/client`). SQL built from strings fails lint; see [docs/database.md](docs/database.md).
 
 Every API error uses one format: `{ "error": { "code", "message", "fields?" } }`. Throw an `ApiError` (or let Zod validation fail) inside a handler wrapped in `withErrorHandling`. Any other error is logged on the server and answered with a generic 500, with no stack trace.
 

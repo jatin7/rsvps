@@ -12,7 +12,7 @@ The rules that matter most only show up against a real database: one RSVP per ho
 ## Decision
 
 - **Vitest** for unit tests and API tests.
-- **API tests call the HTTP API**, through the route handlers, against a **real PostgreSQL**: Docker locally, a service container in CI. The database is never mocked.
+- **API tests call the HTTP API**, through the route handlers, against a **real PostgreSQL**: a local PostgreSQL install on the developer's machine (no Docker; see `docs/database.md`), a service container in CI. The database is never mocked.
 - Each test runs in isolation, either in a transaction that is rolled back or in a fresh schema.
 - **Email** is replaced at the `EmailPort` by an in-memory outbox, so tests can assert who would have received what.
 - **Time** is passed in as `now`. Nothing reads the system clock directly, so deadlines and reminders are tested at exact instants.
@@ -22,4 +22,4 @@ The rules that matter most only show up against a real database: one RSVP per ho
 ## Consequences
 
 - API tests are slower than unit tests but catch real bugs. Keep unit tests for pure logic.
-- Developers need Docker to run the API tests locally.
+- Developers need PostgreSQL 18 installed locally to run the API tests.

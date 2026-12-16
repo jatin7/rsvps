@@ -3,9 +3,56 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 
+const STRING_SQL =
+  "Don't build SQL from strings. Use Drizzle's query builder or the sql`` template, which sends every value as a parameter (docs/database.md).";
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Parameterized queries only (ticket 03, HLR §5 Security).
+    name: "rsvps/parameterized-sql",
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.object.name='sql'][callee.property.name='raw']",
+          message:
+            "sql.raw() puts text into SQL unescaped. Use the sql`` template, which sends values as parameters.",
+        },
+        {
+          // db.execute(`... ${value}`) or client.query(`... ${value}`)
+          selector:
+            "CallExpression[callee.property.name=/^(query|execute)$/] > TemplateLiteral.arguments[expressions.length>0]",
+          message: STRING_SQL,
+        },
+        {
+          // client.query("... " + value)
+          selector:
+            "CallExpression[callee.property.name=/^(query|execute)$/] > BinaryExpression.arguments[operator='+']",
+          message: STRING_SQL,
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "pg",
+              message:
+                "Query through Drizzle: db() from @/server/db/client. Only src/server/db uses pg directly.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "rsvps/db-layer",
+    files: ["src/server/db/**"],
+    rules: { "no-restricted-imports": "off" },
+  },
   // Turns off style rules that Prettier handles. Keep last.
   prettier,
   globalIgnores([

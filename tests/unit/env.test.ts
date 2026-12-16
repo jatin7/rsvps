@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EnvError, parseEnv } from "@/server/env";
+import { EnvError, parseDatabaseEnv, parseEnv } from "@/server/env";
 
 const valid = {
   APP_URL: "https://rsvp.example.com",
@@ -26,10 +26,10 @@ describe("parseEnv", () => {
   });
 
   it("lists every missing setting at once, by name", () => {
-    expect(problemsFor({})).toEqual([
+    expect(problemsFor({}).sort()).toEqual([
       "APP_URL: is required but not set",
-      "DATABASE_URL: is required but not set",
       "BETTER_AUTH_SECRET: is required but not set",
+      "DATABASE_URL: is required but not set",
     ]);
   });
 
@@ -52,6 +52,16 @@ describe("parseEnv", () => {
     ]);
     expect(problems.join("\n")).not.toContain(secret);
     expect(problems.join("\n")).not.toContain("mysql://");
+  });
+
+  it("checks only DATABASE_URL for the database scripts", () => {
+    expect(parseDatabaseEnv({ DATABASE_URL: valid.DATABASE_URL })).toEqual({
+      NODE_ENV: "development",
+      DATABASE_URL: valid.DATABASE_URL,
+    });
+    expect(() => parseDatabaseEnv({})).toThrow(
+      /DATABASE_URL: is required but not set/,
+    );
   });
 
   it("gives a message that points to .env.example", () => {
