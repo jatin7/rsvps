@@ -18,9 +18,11 @@ import {
   cpSync,
   existsSync,
   readdirSync,
+  readlinkSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import path from "node:path";
 import { parseArgs } from "node:util";
 import { build } from "esbuild";
 
@@ -41,7 +43,34 @@ if (!existsSync(`${standalone}/server.js`)) {
 
 const out = "dist/release";
 rmSync("dist", { recursive: true, force: true });
-cpSync(standalone, out, { recursive: true });
+// verbatimSymlinks keeps links as the build made them. Without it, cpSync
+// rewrites relative links as absolute paths into this machine's checkout,
+// which don't exist on the server (Next.js links external packages such as
+// pg from .next/node_modules).
+cpSync(standalone, out, { recursive: true, verbatimSymlinks: true });
+
+// The server unpacks the release somewhere else, so every link must stay
+// inside it and point at something that exists.
+const root = path.resolve(out);
+const badLinks = readdirSync(out, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isSymbolicLink())
+  .map((entry) => path.join(entry.parentPath, entry.name))
+  .filter((link) => {
+    const target = readlinkSync(link);
+    const resolved = path.resolve(path.dirname(link), target);
+    return (
+      path.isAbsolute(target) ||
+      path.relative(root, resolved).startsWith("..") ||
+      !existsSync(resolved)
+    );
+  });
+if (badLinks.length > 0) {
+  console.error("These links would break once the release is unpacked:");
+  for (const link of badLinks) {
+    console.error(`  ${path.relative(out, link)} -> ${readlinkSync(link)}`);
+  }
+  process.exit(1);
+}
 
 // Secrets live only in /opt/rsvps/.env on the server. Refuse to ship any
 // .env file the build may have picked up.
