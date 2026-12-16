@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import { notFound, withErrorHandling } from "@/server/http/errors";
 
 /**
@@ -7,7 +6,6 @@ import { notFound, withErrorHandling } from "@/server/http/errors";
  * live in their own folders under app/api/v1/ and take precedence.
  */
 const unknownEndpoint = withErrorHandling(async () => {
-  await connection();
   throw notFound("No API endpoint matches this path.");
 });
 

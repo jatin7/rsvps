@@ -7,6 +7,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 01:** in progress. The architecture and product decisions are recorded, and most await product-owner sign-off.
 - **Ticket 02:** done. The application skeleton is in place, with a health check and the standard error format.
 - **Ticket 03:** done. PostgreSQL with Drizzle, migrations, and a seed for the roles. No features yet.
+- **Ticket 04:** done. The API test harness: real route handlers against a real PostgreSQL, one database per test file, a recording email port, and the clock as a parameter ([docs/testing.md](docs/testing.md)).
 
 ## Getting started
 
@@ -29,7 +30,7 @@ The app refuses to start if a required setting in `.env.local` is missing or mal
 | `npm start` | Runs the production build. |
 | `npm run lint` | ESLint. |
 | `npm run typecheck` | Generates Next.js route types, then runs `tsc --noEmit`. |
-| `npm test` | Vitest. |
+| `npm test` | All tests. `test:unit` runs the unit tests only; `test:api` the API tests, which need PostgreSQL ([docs/testing.md](docs/testing.md)). |
 | `npm run format` | Prettier. Use `format:check` to only check. |
 | `npm run db:migrate` | Applies pending migrations. |
 | `npm run db:seed` | Creates the roles, and locally a sample admin. |
@@ -49,7 +50,7 @@ The app refuses to start if a required setting in `.env.local` is missing or mal
 | `drizzle/` | Generated SQL migrations. Committed and reviewed. |
 | `scripts/` | Build and database commands. |
 | `src/lib/` | Code shared by browser and server: utilities, validation schemas, API types. |
-| `tests/` | Unit tests now; API and end-to-end tests from ticket 04. |
+| `tests/` | `unit/` and `api/` tests, and `support/`, the API test harness ([docs/testing.md](docs/testing.md)). |
 | `deploy/` | Server configuration (ADR-001). |
 
 Import from `src/` with the `@/` alias, for example `import { env } from "@/server/env"`.

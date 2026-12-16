@@ -55,3 +55,45 @@ describe("lint rule: parameterized SQL only", { timeout: 30_000 }, () => {
     expect(await sqlProblems(code, "src/server/db/example.ts")).toEqual([]);
   });
 });
+
+describe("lint rule: the clock is a parameter", { timeout: 30_000 }, () => {
+  const clockProblems = async (code: string, filePath: string) => {
+    const [result] = await eslint.lintText(code, { filePath });
+    return result!.messages
+      .filter((m) => m.ruleId === "no-restricted-syntax")
+      .map((m) => m.message);
+  };
+
+  it.each([
+    ["new Date()", "export const today = () => new Date();"],
+    ["Date.now()", "export const stamp = () => Date.now();"],
+  ])("rejects %s in src/", async (_name, code) => {
+    const messages = await clockProblems(code, "src/server/rsvp/deadline.ts");
+    expect(messages).toEqual([expect.stringMatching(/now: Date/)]);
+  });
+
+  it("allows dates built from a value, and `now` passed in", async () => {
+    const code = [
+      "export const isClosed = (deadline: Date, now: Date) => now >= deadline;",
+      "export const parse = (text: string) => new Date(text);",
+    ].join("\n");
+    expect(await clockProblems(code, "src/server/rsvp/deadline.ts")).toEqual(
+      [],
+    );
+  });
+
+  it("allows route handlers to read the time once per request", async () => {
+    const code =
+      "export const GET = async () => Response.json({ at: new Date() });";
+    expect(await clockProblems(code, "app/api/v1/example/route.ts")).toEqual(
+      [],
+    );
+  });
+
+  it("still rejects string SQL in src/", async () => {
+    const code = "export const q = (id: string) => sql.raw(`select ${id}`);";
+    expect(await clockProblems(code, "src/server/rsvp/queries.ts")).toEqual([
+      expect.stringMatching(/sql\.raw/),
+    ]);
+  });
+});

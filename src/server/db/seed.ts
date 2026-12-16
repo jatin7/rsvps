@@ -40,7 +40,7 @@ export async function seedDatabase(
       (
         await tx
           .insert(users)
-          .values({ ...SAMPLE_ADMIN, emailVerifiedAt: new Date() })
+          .values({ ...SAMPLE_ADMIN, emailVerifiedAt: sql`now()` })
           .returning({ id: users.id })
       )[0]!.id;
 

@@ -56,7 +56,7 @@ export function fieldErrors(error: ZodError): Record<string, string[]> {
  * server and answered with a generic 500, with no stack trace or internal
  * detail, in every environment.
  */
-export function toErrorResponse(error: unknown): Response {
+export function toErrorResponse(error: unknown, route = "API route"): Response {
   if (error instanceof ApiError) {
     return errorResponse(error.status, error.code, error.message, error.fields);
   }
@@ -68,7 +68,7 @@ export function toErrorResponse(error: unknown): Response {
       fieldErrors(error),
     );
   }
-  console.error("Unhandled error in API route:", error);
+  console.error(`Unhandled error in ${route}:`, error);
   return errorResponse(
     500,
     "internal_error",
@@ -76,18 +76,27 @@ export function toErrorResponse(error: unknown): Response {
   );
 }
 
-/** Wraps a route handler so every error leaves in the standard envelope. */
-export function withErrorHandling<Args extends unknown[]>(
-  handler: (...args: Args) => Promise<Response>,
-): (...args: Args) => Promise<Response> {
-  return async (...args) => {
+/**
+ * Wraps a route handler so every error leaves in the standard envelope.
+ *
+ * It reads the request before the handler runs. With Cache Components,
+ * reading the request makes Next.js run a GET handler per request instead of
+ * prerendering it at build time, so API handlers never need `connection()`,
+ * which only works inside the Next.js server (and not in the API tests).
+ */
+export function withErrorHandling<Context = unknown>(
+  handler: (request: Request, context: Context) => Promise<Response>,
+): (request: Request, context: Context) => Promise<Response> {
+  return async (request, context) => {
+    let route = "API route";
     try {
-      return await handler(...args);
+      route = `${request.method} ${new URL(request.url).pathname}`;
+      return await handler(request, context);
     } catch (error) {
       // Let Next.js's own control-flow errors (prerender bail-outs,
       // redirects) through untouched.
       unstable_rethrow(error);
-      return toErrorResponse(error);
+      return toErrorResponse(error, route);
     }
   };
 }

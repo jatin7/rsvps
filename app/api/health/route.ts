@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import { checkDatabase } from "@/server/db/health";
 import { env } from "@/server/env";
 import { withErrorHandling } from "@/server/http/errors";
@@ -8,7 +7,6 @@ import { withErrorHandling } from "@/server/http/errors";
  * monitoring. 200 when the database answers, 503 when it doesn't.
  */
 export const GET = withErrorHandling(async () => {
-  await connection(); // always run per request, never prerendered
   const db = await checkDatabase();
   const ok = db.status === "ok";
   return Response.json(

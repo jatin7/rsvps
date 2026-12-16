@@ -6,6 +6,44 @@ import prettier from "eslint-config-prettier/flat";
 const STRING_SQL =
   "Don't build SQL from strings. Use Drizzle's query builder or the sql`` template, which sends every value as a parameter (docs/database.md).";
 
+// Selectors for no-restricted-syntax. A later config block that sets the
+// rule replaces the whole list for its files, so blocks spread these.
+const SQL_SELECTORS = [
+  {
+    selector:
+      "CallExpression[callee.object.name='sql'][callee.property.name='raw']",
+    message:
+      "sql.raw() puts text into SQL unescaped. Use the sql`` template, which sends values as parameters.",
+  },
+  {
+    // db.execute(`... ${value}`) or client.query(`... ${value}`)
+    selector:
+      "CallExpression[callee.property.name=/^(query|execute)$/] > TemplateLiteral.arguments[expressions.length>0]",
+    message: STRING_SQL,
+  },
+  {
+    // client.query("... " + value)
+    selector:
+      "CallExpression[callee.property.name=/^(query|execute)$/] > BinaryExpression.arguments[operator='+']",
+    message: STRING_SQL,
+  },
+];
+
+const CLOCK =
+  "Don't read the clock here. Take `now: Date` as a parameter; route handlers read the time once per request and pass it down (docs/testing.md).";
+
+const CLOCK_SELECTORS = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: CLOCK,
+  },
+  {
+    selector:
+      "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+    message: CLOCK,
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -13,27 +51,7 @@ const eslintConfig = defineConfig([
     // Parameterized queries only (ticket 03, HLR §5 Security).
     name: "rsvps/parameterized-sql",
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            "CallExpression[callee.object.name='sql'][callee.property.name='raw']",
-          message:
-            "sql.raw() puts text into SQL unescaped. Use the sql`` template, which sends values as parameters.",
-        },
-        {
-          // db.execute(`... ${value}`) or client.query(`... ${value}`)
-          selector:
-            "CallExpression[callee.property.name=/^(query|execute)$/] > TemplateLiteral.arguments[expressions.length>0]",
-          message: STRING_SQL,
-        },
-        {
-          // client.query("... " + value)
-          selector:
-            "CallExpression[callee.property.name=/^(query|execute)$/] > BinaryExpression.arguments[operator='+']",
-          message: STRING_SQL,
-        },
-      ],
+      "no-restricted-syntax": ["error", ...SQL_SELECTORS],
       "no-restricted-imports": [
         "error",
         {
@@ -46,6 +64,15 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
+    },
+  },
+  {
+    // The clock is a parameter (ticket 04, spec "Testing Decisions"): code
+    // in src/ never reads the time itself, so tests can pass any instant.
+    name: "rsvps/clock-as-parameter",
+    files: ["src/**"],
+    rules: {
+      "no-restricted-syntax": ["error", ...SQL_SELECTORS, ...CLOCK_SELECTORS],
     },
   },
   {

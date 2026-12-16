@@ -28,3 +28,10 @@ export function pool(): Pool {
   globalForDb.rsvpsPool ??= createPool(env().DATABASE_URL);
   return globalForDb.rsvpsPool;
 }
+
+/** Closes the app's shared pool. For the test harness and scripts. */
+export async function closePool(): Promise<void> {
+  const current = globalForDb.rsvpsPool;
+  globalForDb.rsvpsPool = undefined;
+  await current?.end();
+}

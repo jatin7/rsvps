@@ -4,16 +4,18 @@ import { ApiError, notFound, withErrorHandling } from "@/server/http/errors";
 
 afterEach(() => vi.restoreAllMocks());
 
+const request = () => new Request("http://localhost/api/v1/events");
+
 const run = (thrown: unknown) =>
   withErrorHandling(async () => {
     throw thrown;
-  })();
+  })(request(), undefined);
 
 describe("withErrorHandling", () => {
   it("passes a successful response through", async () => {
     const response = await withErrorHandling(async () =>
       Response.json({ ok: true }),
-    )();
+    )(request(), undefined);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
   });
@@ -67,7 +69,11 @@ describe("withErrorHandling", () => {
       },
     });
     expect(text).not.toMatch(/ECONNREFUSED|rsvp_app|10\.0\.0\.5|at\s|stack/i);
-    expect(log).toHaveBeenCalledOnce(); // still logged on the server
+    // Still logged on the server, with the route that failed.
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls[0]![0]).toBe(
+      "Unhandled error in GET /api/v1/events:",
+    );
   });
 
   it("marks error responses as not cacheable", async () => {
