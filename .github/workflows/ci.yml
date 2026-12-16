@@ -1,0 +1,169 @@
+name: CI
+
+# Every pull request: the checks that must pass before it can merge (the
+# main branch rule requires "Checks" and "Secret scan").
+# Every push to main (a merged pull request): the same checks, then a deploy
+# to production that waits for approval. See docs/deploy.md.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request cancels its older run. Runs on main never
+  # cancel each other, so every merge gets its checks and deploy.
+  group: ci-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: rsvp_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d rsvp_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # Throwaway CI database. The API tests create their own databases
+      # through this login (docs/testing.md).
+      DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/rsvp_ci
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Formatting
+        run: npm run format:check
+
+      - name: Migrations match the schema
+        run: npx drizzle-kit check
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: API tests (PostgreSQL 18)
+        run: npm run test:api
+
+      - name: Release script tests
+        run: bash deploy/scripts/release.test.sh deploy/scripts/release.sh
+
+      - name: Build
+        run: npm run build
+
+      - name: Release bundle
+        run: npm run release:bundle -- --id "$GITHUB_SHA"
+
+      - name: Try the release bundle
+        run: npm run release:check -- --id "$GITHUB_SHA"
+
+      - name: Keep the release bundle for the deploy
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist/rsvps-release.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the whole history
+          persist-credentials: false
+
+      - name: Install gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLo "$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" gitleaks
+
+      - name: Scan every commit for secrets
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .
+
+  deploy:
+    name: Deploy to production
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [checks, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Waits for a required reviewer's approval. Holds DEPLOY_* secrets.
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions
+            deploy/scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+
+      - uses: ./.github/actions/ssh-setup
+        with:
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+
+      - name: Upload the release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: >-
+          scp dist/rsvps-release.tar.gz
+          "$DEPLOY_USER@$DEPLOY_HOST:/opt/rsvps/releases/$GITHUB_SHA.tar.gz"
+
+      - name: Migrate, switch to the release and check its health
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: >-
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- activate "$GITHUB_SHA"
+          < deploy/scripts/release.sh

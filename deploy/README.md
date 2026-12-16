@@ -9,6 +9,8 @@ These files are installed on the server. The decisions behind them are in [ADR-0
 | `systemd/rsvps-worker.service` | `/etc/systemd/system/rsvps-worker.service` |
 | `sudoers.d/rsvps-deploy` | `/etc/sudoers.d/rsvps-deploy` (mode 440) |
 
+`scripts/release.sh` is not installed. The deploy, rollback and Server check workflows send it to the server over SSH and run it as `deploy`; see [docs/deploy.md](../docs/deploy.md). `scripts/release.test.sh` tests it, in CI, with stand-ins for `sudo`, `curl` and `node`.
+
 ## Setting up a new server
 
 On Ubuntu 26.04 LTS:
@@ -27,4 +29,5 @@ On Ubuntu 26.04 LTS:
 
 6. Install the files above. Then run `systemctl daemon-reload`, `systemctl enable rsvps-web rsvps-worker` and `systemctl reload caddy`. The services stay idle until the first release creates `/opt/rsvps/current`.
 7. In GitHub, create the `production` environment, limited to `main`. Add the secrets `DEPLOY_SSH_KEY` (private key), `DEPLOY_KNOWN_HOSTS` (the output of `ssh-keyscan -t ed25519 <host>`) and `DEPLOY_HOST`, and the variable `DEPLOY_USER=deploy`.
-8. Run the **Server check** workflow.
+8. Add a required reviewer to the `production` environment, so deploys wait for approval.
+9. Run the **Server check** workflow. The first merge to `main` then deploys the first release.

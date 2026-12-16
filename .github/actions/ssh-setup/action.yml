@@ -1,0 +1,25 @@
+name: SSH to the server
+description: >-
+  Writes the deploy key and the server's host key from the production
+  environment's secrets, so later steps can run ssh and scp (ADR-001).
+inputs:
+  key:
+    description: Private deploy key (secret DEPLOY_SSH_KEY).
+    required: true
+  known-hosts:
+    description: The server's host key line (secret DEPLOY_KNOWN_HOSTS).
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Write the SSH key and known hosts
+      shell: bash
+      env:
+        DEPLOY_SSH_KEY: ${{ inputs.key }}
+        DEPLOY_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        install -m 700 -d ~/.ssh
+        printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+        chmod 600 ~/.ssh/id_ed25519
+        printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        printf 'Host *\n  BatchMode yes\n  StrictHostKeyChecking yes\n  ConnectTimeout 20\n' > ~/.ssh/config

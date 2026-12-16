@@ -1,8 +1,8 @@
 name: Server check
 
 # Run by hand (Actions tab > Server check > Run workflow) to confirm that
-# GitHub Actions can reach the server with the deploy key. The real
-# build-and-deploy workflow comes with ticket 05 (RSVP-14). See ADR-001.
+# GitHub Actions can reach the server with the deploy key, and to see which
+# release is live. Deploys are in ci.yml; see docs/deploy.md.
 on:
   workflow_dispatch:
 
@@ -15,25 +15,28 @@ jobs:
     environment: production
     timeout-minutes: 5
     steps:
-      - name: Set up SSH
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions
+            deploy/scripts
+
+      - uses: ./.github/actions/ssh-setup
+        with:
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
 
       - name: Check the server
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ vars.DEPLOY_USER }}
         run: |
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" '
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" '
             echo "user: $(whoami)"
             echo "node: $(node --version)"
             test -r /opt/rsvps/.env && echo "app .env: present"
             echo "caddy: $(systemctl is-active caddy)"
-            echo "web service: $(sudo -n systemctl is-active rsvps-web.service || true)"
+            echo "web service: $(sudo -n /usr/bin/systemctl is-active rsvps-web.service || true)"
           '
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- status < deploy/scripts/release.sh
