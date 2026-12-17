@@ -89,6 +89,12 @@ jobs:
       - name: Try the release bundle
         run: npm run release:check -- --id "$GITHUB_SHA"
 
+      # Deploys the bundle and a previous release with the real release.sh in
+      # a throwaway folder, rolls back and forward, and checks /api/health
+      # each time. Isolated: nothing reaches the server.
+      - name: Rehearse deploy and rollback
+        run: bash deploy/scripts/rehearse-rollback.sh dist/rsvps-release.tar.gz
+
       - name: Keep the release bundle for the deploy
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
