@@ -9,7 +9,7 @@ These files are installed on the server. The decisions behind them are in [ADR-0
 | `systemd/rsvps-worker.service` | `/etc/systemd/system/rsvps-worker.service` |
 | `sudoers.d/rsvps-deploy` | `/etc/sudoers.d/rsvps-deploy` (mode 440) |
 
-`scripts/release.sh` is not installed. The deploy, rollback and Server check workflows send it to the server over SSH and run it as `deploy`; see [docs/deploy.md](../docs/deploy.md). `scripts/release.test.sh` tests it, in CI, with stand-ins for `sudo`, `curl` and `node`.
+`scripts/release.sh` is not installed. The deploy, rollback and Server check workflows send it to the server over SSH and run it as `deploy`; see [docs/deploy.md](../docs/deploy.md). `scripts/release.test.sh` tests it, in CI, with stand-ins for `sudo`, `curl` and `node`. `scripts/rehearse-rollback.sh` then rehearses a real deploy and rollback with it in CI, against the real release bundle ([docs/deploy.md](../docs/deploy.md#rolling-back)).
 
 ## Setting up a new server
 

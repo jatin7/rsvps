@@ -15,7 +15,7 @@ branch → pull request → CI: "Checks" + "Secret scan" → merge → CI on mai
 
    | Check | What it runs |
    | ----- | ------------ |
-   | **Checks** | `npm ci`, `npm audit` of production dependencies (fails on high or critical), lint, type-check, formatting, `drizzle-kit check`, unit tests, API tests against PostgreSQL 18, the release script's tests, build, then the release bundle tried end to end. |
+   | **Checks** | `npm ci`, `npm audit` of production dependencies (fails on high or critical), lint, type-check, formatting, `drizzle-kit check`, unit tests, API tests against PostgreSQL 18, the release script's tests, build, then the release bundle tried end to end, and a deploy and rollback rehearsed with it (below). |
    | **Secret scan** | [gitleaks](https://github.com/gitleaks/gitleaks) over every commit in the repository. |
 
    The `main` branch rule allows no direct pushes and no exceptions, not even
@@ -57,6 +57,14 @@ Use this when a release misbehaves after it passed its health check.
 The workflow points `current` at that release, restarts the services and
 runs the same health check. If the check fails, it returns to the release it
 started from.
+
+**Rehearsed in every CI run.** `deploy/scripts/rehearse-rollback.sh` runs
+the real `release.sh` with the real bundle in a throwaway folder on the CI
+runner: it deploys a previous release and then this one, rolls back to the
+previous release and forward again, and checks after each step that
+`/api/health` reports the expected version with the database ok. A stand-in
+for `sudo` restarts `node server.js` the way systemd does. Nothing reaches
+the server.
 
 **The database is not rolled back.** Migrations stay applied, so every
 migration must keep the previous release working: add first, remove later
