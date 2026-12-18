@@ -44,6 +44,18 @@ const CLOCK_SELECTORS = [
   },
 ];
 
+const PG_PATH = {
+  name: "pg",
+  message:
+    "Query through Drizzle: db() from @/server/db/client. Only src/server/db uses pg directly.",
+};
+
+const NODEMAILER_PATH = {
+  name: "nodemailer",
+  message:
+    "Send through the email port: emailPort() from @/server/email. Only src/server/email uses a mail library (ticket 07).",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -55,13 +67,7 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            {
-              name: "pg",
-              message:
-                "Query through Drizzle: db() from @/server/db/client. Only src/server/db uses pg directly.",
-            },
-          ],
+          paths: [PG_PATH, NODEMAILER_PATH],
         },
       ],
     },
@@ -78,7 +84,15 @@ const eslintConfig = defineConfig([
   {
     name: "rsvps/db-layer",
     files: ["src/server/db/**"],
-    rules: { "no-restricted-imports": "off" },
+    rules: {
+      "no-restricted-imports": ["error", { paths: [NODEMAILER_PATH] }],
+    },
+  },
+  {
+    // The email adapters are the only code that may use a mail library.
+    name: "rsvps/email-layer",
+    files: ["src/server/email/**"],
+    rules: { "no-restricted-imports": ["error", { paths: [PG_PATH] }] },
   },
   // Turns off style rules that Prettier handles. Keep last.
   prettier,

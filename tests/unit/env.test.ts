@@ -69,4 +69,35 @@ describe("parseEnv", () => {
       /Invalid environment configuration[\s\S]*\.env\.example/,
     );
   });
+
+  it("leaves the email settings optional, with a default sender", () => {
+    const env = parseEnv(valid);
+    expect(env.EMAIL_FROM).toBe("RSVP <no-reply@localhost>");
+    expect(env.SMTP_HOST).toBeUndefined();
+    expect(env.SMTP_PORT).toBeUndefined();
+    expect(env.SMTP_SECURE).toBe(false);
+  });
+
+  it("reads the SMTP settings, and treats empty ones as not set", () => {
+    const env = parseEnv({
+      ...valid,
+      SMTP_HOST: "smtp.example.com",
+      SMTP_PORT: "465",
+      SMTP_SECURE: "true",
+      SMTP_USER: "",
+    });
+    expect(env).toMatchObject({
+      SMTP_HOST: "smtp.example.com",
+      SMTP_PORT: 465,
+      SMTP_SECURE: true,
+    });
+    expect(env.SMTP_USER).toBeUndefined();
+  });
+
+  it("rejects a bad SMTP port without echoing it", () => {
+    const problems = problemsFor({ ...valid, SMTP_PORT: "mail" });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^SMTP_PORT:/);
+    expect(problems[0]).not.toContain("mail");
+  });
 });
