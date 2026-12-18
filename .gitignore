@@ -28,3 +28,7 @@ next-env.d.ts
 
 # release bundle (scripts/build-release.mjs)
 /dist
+
+# playwright
+/test-results/
+/playwright-report/

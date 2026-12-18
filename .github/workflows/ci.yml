@@ -77,6 +77,12 @@ jobs:
       - name: API tests (PostgreSQL 18)
         run: npm run test:api
 
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Accessibility tests (axe, keyboard, 320 px)
+        run: npm run test:e2e
+
       - name: Release script tests
         run: bash deploy/scripts/release.test.sh deploy/scripts/release.sh
 

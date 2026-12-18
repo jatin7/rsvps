@@ -1,6 +1,8 @@
 import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
 import type { ErrorCode, ErrorEnvelope } from "@/lib/api/error-envelope";
+import { env } from "@/server/env";
+import { assertSameOrigin } from "./csrf";
 
 /** An error that is safe to show to the caller, with its HTTP status. */
 export class ApiError extends Error {
@@ -91,6 +93,7 @@ export function withErrorHandling<Context = unknown>(
     let route = "API route";
     try {
       route = `${request.method} ${new URL(request.url).pathname}`;
+      assertSameOrigin(request, () => env().APP_URL);
       return await handler(request, context);
     } catch (error) {
       // Let Next.js's own control-flow errors (prerender bail-outs,

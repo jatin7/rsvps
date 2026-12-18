@@ -28,6 +28,6 @@ To change a decision, edit its ADR, or add a new ADR that supersedes it. Then up
 | [013](013-job-queue.md) | pg-boss job queue in PostgreSQL | Proposed |
 | [014](014-rich-text.md) | TipTap editor and server-side sanitize-html | Proposed |
 | [015](015-testing.md) | Vitest against real PostgreSQL; Playwright for E2E | Proposed |
-| [016](016-ui-kit.md) | Tailwind CSS and shadcn/ui (Radix) | Proposed |
+| [016](016-ui-kit.md) | Tailwind CSS and shadcn/ui (Radix) | Accepted |
 
 New ADRs start from [template.md](template.md).
