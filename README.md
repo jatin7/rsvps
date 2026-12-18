@@ -8,6 +8,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 02:** done. The application skeleton is in place, with a health check and the standard error format.
 - **Ticket 03:** done. PostgreSQL with Drizzle, migrations, and a seed for the roles. No features yet.
 - **Ticket 04:** done. The API test harness: real route handlers against a real PostgreSQL, one database per test file, a recording email port, and the clock as a parameter ([docs/testing.md](docs/testing.md)).
+- **Ticket 08:** done. The app shell, design tokens, accessible base components, error pages and the form pattern ([docs/ui.md](docs/ui.md)).
 - **Ticket 05:** done. CI on every pull request, and deploys to production after approval, with rollback ([docs/deploy.md](docs/deploy.md)).
 
 ## Getting started
@@ -31,6 +32,7 @@ The app refuses to start if a required setting in `.env.local` is missing or mal
 | `npm start` | Runs the production build. |
 | `npm run lint` | ESLint. |
 | `npm run typecheck` | Generates Next.js route types, then runs `tsc --noEmit`. |
+| `npm run test:e2e` | Browser accessibility tests (axe, keyboard, 320 px). First run: `npx playwright install chromium` ([docs/ui.md](docs/ui.md)). |
 | `npm test` | All tests. `test:unit` runs the unit tests only; `test:api` the API tests, which need PostgreSQL ([docs/testing.md](docs/testing.md)). |
 | `npm run format` | Prettier. Use `format:check` to only check. |
 | `npm run db:migrate` | Applies pending migrations. |

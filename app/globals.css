@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (ticket 08, ADR-016). Components use these names, never raw
+ * colours, so a host's event theme can restyle a page by overriding the
+ * variables on a wrapper element:
+ *
+ *   <div style={{ "--primary": "#7a1f3d", "--primary-foreground": "#ffffff" }}>
+ *
+ * Every pair below meets WCAG 2.2 AA (text 4.5:1, borders and focus 3:1) on
+ * the background it is used on. A host colour must be checked the same way
+ * (ticket 52).
+ */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #1b1f27;
+  --muted: #f1f3f6;
+  --muted-foreground: #4b5563;
+  --border: #d5dae2;
+  --input-border: #6b7280;
+  --primary: #1f3a5f;
+  --primary-foreground: #ffffff;
+  --secondary: #e6ebf2;
+  --secondary-foreground: #1b2a41;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #166534;
+  --ring: #1d4ed8;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input-border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-ring: var(--ring);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --radius-control: 0.5rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    /* Content must reflow at 320 px without sideways scrolling (WCAG 1.4.10). */
+    overflow-wrap: anywhere;
+  }
+  /* One visible focus style for everything that can be focused. */
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  [data-skip-focus]:focus {
+    outline: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
