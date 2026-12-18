@@ -10,12 +10,38 @@ const databaseSchema = z.object({
     .regex(/^postgres(ql)?:\/\//, "must be a postgres:// connection string"),
 });
 
+/** An optional setting: an empty value counts as not set. */
+const optionalText = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().min(1).optional(),
+);
+
+/**
+ * Outbound email. Every setting is optional so that a server without them
+ * still starts: development falls back to Mailpit on this machine, and
+ * production without SMTP_HOST starts but cannot send (docs/email.md).
+ */
+const emailSchema = z.object({
+  EMAIL_FROM: z.string().min(3).default("RSVP <no-reply@localhost>"),
+  SMTP_HOST: optionalText,
+  SMTP_PORT: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().min(1).max(65535).optional(),
+  ),
+  SMTP_SECURE: z
+    .enum(["true", "false"], { error: "must be true or false" })
+    .default("false")
+    .transform((value) => value === "true"),
+  SMTP_USER: optionalText,
+  SMTP_PASSWORD: optionalText,
+});
+
 /**
  * Every setting the server needs. Validated once at startup
  * (instrumentation.ts), so a missing or malformed value stops the server
  * with a clear message instead of failing on the first request.
  */
-const schema = databaseSchema.extend({
+const schema = databaseSchema.extend(emailSchema.shape).extend({
   APP_URL: z.url("must be a full URL, e.g. https://rsvp.example.com"),
   BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
   APP_VERSION: z.string().min(1).default("dev"),

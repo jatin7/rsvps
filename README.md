@@ -12,7 +12,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 
 ## Getting started
 
-You need Node.js 24 or later (see `.nvmrc`) and PostgreSQL 18, installed directly (no Docker). [docs/database.md](docs/database.md) shows how to install it and create a development database.
+You need Node.js 24 or later (see `.nvmrc`) and PostgreSQL 18, installed directly (no Docker). [docs/database.md](docs/database.md) shows how to install it and create a development database. To see the emails the app sends, install Mailpit as [docs/email.md](docs/email.md) describes.
 
 ```sh
 npm ci

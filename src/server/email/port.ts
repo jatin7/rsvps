@@ -1,12 +1,12 @@
 /**
  * Outbound email: the app's one external dependency (spec, "The seam").
  * Application code sends through this interface only, never a provider SDK.
- * The shape follows ticket 07, which adds the templates and the dev and
- * production adapters.
+ * Adapters: memory.ts (tests), smtp.ts (Mailpit in development, any SMTP
+ * provider in production), unconfigured.ts. Templates: templates.ts.
  */
 export interface EmailMessage {
   to: string;
-  /** Which email to send, e.g. "verify-email". Ticket 07 defines the list. */
+  /** Which email to send: a name from templates.ts, e.g. "verify-email". */
   template: string;
   /** Values the template needs. No secrets beyond what the email must carry. */
   data: Record<string, unknown>;
