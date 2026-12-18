@@ -1,7 +1,7 @@
 # ADR-001: Deployment target: our own Linux server, deployed by GitHub Actions
 
 - **Status:** Accepted. Object storage is still to be chosen.
-- **Date:** 2026-12-15. Revised the same day: no Docker, and the server's existing PostgreSQL is used. Revised 2026-12-16 (ticket 05): the pipeline as built, no staging for now.
+- **Date:** 2026-12-15. Revised the same day: no Docker, and the server's existing PostgreSQL is used. Revised 2026-12-16 (ticket 05) to document CI checks and approved production deployments.
 - **Decided by:** Product owner
 - **Affects:** 02 (RSVP-11), 05 (RSVP-14), 18 (RSVP-27), 36 (RSVP-45), 48 (RSVP-57), 53 (RSVP-62)
 
@@ -52,7 +52,7 @@ The service and proxy configuration is kept in [`deploy/`](../../deploy/README.m
    4. Check `/api/health` on the server at `127.0.0.1:3000`: status `ok` and this release's commit as the version. If the check fails, point `current` back at the previous release and restart. (The check can also go through Caddy once DNS exists.)
 4. Keep the last five releases.
 5. **Rollback** is a manual workflow, with the same approval: it points `current` at an earlier release still on the server and restarts. It does not roll back migrations, so migrations must keep the previous release working (expand, then contract; ADR-010).
-6. **No staging for now** (product owner, 2026-12-16). Merges go to production behind the approval. Preview environments per pull request are not possible on this server.
+6. The server cannot host a separate preview for each pull request.
 
 How to deploy, approve and roll back: [docs/deploy.md](../deploy.md).
 

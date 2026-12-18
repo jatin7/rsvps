@@ -17,9 +17,9 @@ To change a decision, edit its ADR, or add a new ADR that supersedes it. Then up
 | [002](002-registration.md) | Open signup, with an "invite only" switch | Proposed |
 | [003](003-manager-scope.md) | The MANAGER role covers only assigned events | Proposed |
 | [004](004-family-fan-out.md) | Every family member with an email gets the invitation | Proposed |
-| [005](005-who-speaks-for-the-family.md) | Any household member may answer; last write wins | Proposed |
+| [005](005-who-speaks-for-the-family.md) | Who may submit and replace a household RSVP | Accepted |
 | [006](006-party-size.md) | Party size includes the person replying | Proposed |
-| [007](007-invite-links.md) | A general event link and private household links | Proposed |
+| [007](007-invite-links.md) | A general event link and private household links | Accepted |
 | [008](008-event-deletion.md) | Events are soft-deleted, then purged | Proposed |
 | [009](009-reminder-timing.md) | Reminder timing, and events published late | Proposed |
 | [010](010-orm.md) | Drizzle ORM and SQL migrations | Proposed |

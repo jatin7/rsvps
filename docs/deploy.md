@@ -97,10 +97,6 @@ deploy replaces the rolled-back release.
 
 ## Not set up yet
 
-- **Staging.** The product owner decided against staging for now
-  (2026-12-16). Merges go to production, behind the approval. Adding staging
-  later means a second copy on the server (its own port, database, `.env`,
-  services and DNS name) and a deploy job before production.
 - **Preview environments per pull request.** The server can't host them.
 - **Health check through Caddy.** The deploy checks the app directly on the
   server. Once `rsvp.itmfx.co` points at the server and Caddy has its
