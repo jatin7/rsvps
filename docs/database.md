@@ -69,6 +69,15 @@ Migrations must keep the previous release working, so a rollback stays possible.
 - **Emails:** unique regardless of case, through a unique index on `lower(email)`.
 - **Enums:** a fixed set of values, such as role names, is a PostgreSQL enum.
 
+## Identity tables
+
+`app_user`, `role`, `user_role`, `session`, `auth_token` and `audit_log` (`src/server/db/schema/identity.ts`).
+
+- **Tokens:** `auth_token` keeps only `token_hash`, never the token. Hash the token before you look it up or store it.
+- **Sessions:** `session` rows go when the user is deleted. `revoked_at` ends one early.
+- **Audit log:** append-only. Write to it only through `recordAudit()` (`src/server/db/audit.ts`); a trigger makes the database refuse `UPDATE` and `DELETE` too. It has no foreign key to `app_user`, so deleting a user leaves the trail intact. Keep `metadata` to IDs, with no secrets or personal data.
+- **Default role:** new users get `USER` when they sign up (ticket 09), not through a database default.
+
 ## Parameterized queries only
 
 Never build SQL by joining strings. Drizzle's query builder and its `` sql`...` `` template send every value as a separate parameter, so input can't change the query.
