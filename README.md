@@ -17,6 +17,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 13:** done. Roles, ownership checks (404 for what isn\'t yours), admin API and audit ([docs/rbac.md](docs/rbac.md)).
 - **Ticket 14:** done. Event and collaborator tables, constraints and the soft-delete scope ([docs/database.md](docs/database.md)).
 - **Ticket 15:** done. Event create, list, read, edit and soft delete ([docs/events-api.md](docs/events-api.md)).
+- **Ticket 16:** done. Event create and edit screens with drafts, time zones and a theme-colour preview ([docs/ui.md](docs/ui.md)).
 
 ## Getting started
 

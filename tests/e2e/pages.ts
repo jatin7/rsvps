@@ -6,6 +6,7 @@ export const PAGES = [
   { name: "reset password (no token)", path: "/reset-password" },
   { name: "password changed", path: "/reset-password/success" },
   { name: "style guide", path: "/styleguide" },
+  { name: "event form", path: "/styleguide/event-form" },
   { name: "sign up", path: "/signup" },
   { name: "check your email", path: "/signup/check-email" },
   { name: "verify email (no token)", path: "/verify-email" },

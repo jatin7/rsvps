@@ -14,7 +14,8 @@ const instant = z.iso
   })
   .transform((value) => new Date(value));
 
-const fields = {
+/** The single-field rules, for forms that validate field by field. */
+export const eventFields = {
   title: z
     .string()
     .trim()
@@ -79,14 +80,14 @@ function checkDates(value: Dates, ctx: z.RefinementCtx) {
  */
 export const createEventSchema = z
   .strictObject({
-    title: fields.title,
-    startsAt: fields.startsAt.optional(),
-    endsAt: fields.endsAt.optional(),
-    timeZone: fields.timeZone.optional(),
-    location: fields.location.optional(),
-    rsvpDeadline: fields.rsvpDeadline.optional(),
-    maxGuestsPerRsvp: fields.maxGuestsPerRsvp.optional(),
-    themeColor: fields.themeColor.optional(),
+    title: eventFields.title,
+    startsAt: eventFields.startsAt.optional(),
+    endsAt: eventFields.endsAt.optional(),
+    timeZone: eventFields.timeZone.optional(),
+    location: eventFields.location.optional(),
+    rsvpDeadline: eventFields.rsvpDeadline.optional(),
+    maxGuestsPerRsvp: eventFields.maxGuestsPerRsvp.optional(),
+    themeColor: eventFields.themeColor.optional(),
   })
   .superRefine(checkDates);
 
@@ -96,14 +97,14 @@ export const createEventSchema = z
  */
 export const updateEventSchema = z
   .strictObject({
-    title: fields.title,
-    startsAt: fields.startsAt.nullable(),
-    endsAt: fields.endsAt.nullable(),
-    timeZone: fields.timeZone.nullable(),
-    location: fields.location.nullable(),
-    rsvpDeadline: fields.rsvpDeadline.nullable(),
-    maxGuestsPerRsvp: fields.maxGuestsPerRsvp.nullable(),
-    themeColor: fields.themeColor.nullable(),
+    title: eventFields.title,
+    startsAt: eventFields.startsAt.nullable(),
+    endsAt: eventFields.endsAt.nullable(),
+    timeZone: eventFields.timeZone.nullable(),
+    location: eventFields.location.nullable(),
+    rsvpDeadline: eventFields.rsvpDeadline.nullable(),
+    maxGuestsPerRsvp: eventFields.maxGuestsPerRsvp.nullable(),
+    themeColor: eventFields.themeColor.nullable(),
   })
   .partial()
   .superRefine(checkDates)
