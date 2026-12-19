@@ -1,8 +1,8 @@
 # ADR-003: The MANAGER role covers only assigned events
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 06 (RSVP-15), 13 (RSVP-22), 14 (RSVP-23), 42 (RSVP-51)
 
 ## Context

@@ -1,8 +1,8 @@
 # ADR-015: Vitest against real PostgreSQL; Playwright for E2E
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 04 (RSVP-13), 05 (RSVP-14), and every ticket's tests
 
 ## Context

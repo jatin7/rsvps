@@ -1,8 +1,8 @@
 # ADR-013: pg-boss job queue in PostgreSQL
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 36 (RSVP-45), 38 (RSVP-47), 43 (RSVP-52), 44 (RSVP-53), 50 (RSVP-59)
 
 ## Context

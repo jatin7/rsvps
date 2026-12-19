@@ -1,8 +1,8 @@
 # ADR-011: Better Auth with database sessions
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 06 (RSVP-15), 09–12 (RSVP-18 – RSVP-21), 46 (RSVP-55), 47 (RSVP-56)
 
 ## Context

@@ -1,8 +1,8 @@
 # ADR-002: Who can register
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 09 (RSVP-18), 41 (RSVP-50)
 
 ## Context

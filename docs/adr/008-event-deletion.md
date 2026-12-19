@@ -1,8 +1,8 @@
 # ADR-008: Events are soft-deleted, then purged
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 14 (RSVP-23), 15 (RSVP-24), 38 (RSVP-47), 50 (RSVP-59)
 
 ## Context
