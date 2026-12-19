@@ -1,8 +1,8 @@
 # ADR-004: Every family member with an email gets the invitation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 21 (RSVP-30), 25 (RSVP-34), 36 (RSVP-45)
 
 ## Context

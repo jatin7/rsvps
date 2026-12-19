@@ -1,8 +1,8 @@
 # ADR-006: Party size includes the person replying
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 28 (RSVP-36), 30 (RSVP-39), 32 (RSVP-41)
 
 ## Context

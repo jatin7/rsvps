@@ -1,8 +1,8 @@
 # ADR-009: Reminder timing, and events published late
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 38 (RSVP-47), 39 (RSVP-48)
 
 ## Context

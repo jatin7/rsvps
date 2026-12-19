@@ -1,8 +1,8 @@
 # ADR-014: TipTap editor and server-side sanitize-html
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** 17 (RSVP-26), 27 (RSVP-38), 37 (RSVP-46)
 
 ## Context

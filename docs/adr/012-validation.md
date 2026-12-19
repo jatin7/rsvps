@@ -1,8 +1,8 @@
 # ADR-012: Zod for validation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decided by:** awaiting product-owner sign-off
+- **Decided by:** Product owner, 2026-12-19
 - **Affects:** every ticket that adds an endpoint or a form
 
 ## Context
