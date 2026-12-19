@@ -1,6 +1,6 @@
 # Accounts, sign-in and sessions
 
-Tickets 09 (RSVP-18, sign-up), 10 (RSVP-19, sign-in), 11 (RSVP-20, password reset) and 12 (RSVP-21, abuse protection, see [rate-limiting](rate-limiting.md)). Decision: [ADR-002](adr/002-registration.md) (who can
+Tickets 09 (RSVP-18, sign-up), 10 (RSVP-19, sign-in), 11 (RSVP-20, password reset) 12 (RSVP-21, abuse protection, see [rate-limiting](rate-limiting.md)) and 13 (RSVP-22, roles, see [rbac](rbac.md)). Decision: [ADR-002](adr/002-registration.md) (who can
 register) and [ADR-011](adr/011-auth-library.md) (our own auth code).
 
 ## Sign-up

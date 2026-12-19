@@ -98,6 +98,7 @@ describe("GET /api/v1/me", () => {
         name: "Ana",
         email: "ana@example.test",
         emailVerified: false,
+        roles: ["USER"],
       },
     });
   });

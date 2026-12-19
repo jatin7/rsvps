@@ -10,6 +10,7 @@ export const GET = withUser(
           name: user.name,
           email: user.email,
           emailVerified: user.emailVerifiedAt !== null,
+          roles: user.roles,
         },
       },
       { headers: { "Cache-Control": "no-store" } },
