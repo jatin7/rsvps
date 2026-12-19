@@ -1,6 +1,6 @@
-# Accounts, sign-up and email verification
+# Accounts, sign-in and sessions
 
-Ticket 09 (RSVP-18). Decision: [ADR-002](adr/002-registration.md) (who can
+Tickets 09 (RSVP-18, sign-up) and 10 (RSVP-19, sign-in). Decision: [ADR-002](adr/002-registration.md) (who can
 register) and [ADR-011](adr/011-auth-library.md) (our own auth code).
 
 ## Sign-up
@@ -39,6 +39,50 @@ newest works.
 
 Rate limits on these endpoints arrive with ticket 12.
 
+## Sign-in and sessions
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /api/v1/auth/login` | `{ email, password }` | `200 { user, csrfToken }` and the session cookie, or `401 unauthorized` "Invalid email or password." |
+| `POST /api/v1/auth/logout` | none | `204`, session ended, cookie cleared. Needs the CSRF token |
+| `GET /api/v1/auth/csrf` | none | `200 { csrfToken }` for the current session |
+
+- **One failure answer.** Unknown email, wrong password, a disabled account
+  and an account with no password all answer the same 401, after a password
+  hash was checked in every case (a decoy hash stands in when there is none),
+  so neither the body nor the time says which it was. Failures are audited
+  (`auth.login_failed`) with a reason class, never the address or password.
+- **Unverified users can sign in.** They see a banner and every protected API
+  still answers 403 `email_not_verified` (see below).
+- **Cookie `rsvp_session`:** 256 random bits, only the SHA-256 stored;
+  `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` whenever `APP_URL` is
+  `https://` (it is in production).
+- **Rotation.** Signing in ends the session the browser presented and issues
+  a new token, so a token planted before sign-in is worthless.
+- **Timeouts.** Absolute: 30 days from sign-in. Idle: 7 days without a
+  request (activity is recorded at most every 5 minutes). Both are checked on
+  every request.
+- **Disabled users.** Every request re-reads the user's status, so a disabled
+  user's live session gets 401 on its next request. Nothing needs to be
+  revoked first (`endAllSessions()` exists for password changes, ticket 11).
+- **Logout** marks the session revoked in the database; a saved copy of the
+  cookie is refused afterwards.
+
+### CSRF
+
+Three layers, all on by default:
+
+1. `SameSite=Lax` on the session cookie.
+2. The `Origin` header must match `APP_URL` on every POST, PUT, PATCH and
+   DELETE (`src/server/http/csrf.ts`; the check is in `withErrorHandling`).
+3. **A per-session token.** Every request that changes data through
+   `withUser` must send `x-csrf-token`: an HMAC of the session id that
+   sign-in returns (and `GET /api/v1/auth/csrf` re-issues). Missing or wrong
+   token: `403 forbidden`. Reads need none. Pages call
+   `sendJson(url, body, method, { csrf: true })` (`src/lib/forms.ts`), which
+   fetches and remembers the token. Sign-in and sign-up themselves need no
+   token: nobody is signed in yet, and the Origin check applies.
+
 ## Protected endpoints
 
 ```ts
@@ -49,18 +93,24 @@ export const POST = withUser(async (request, { user, now }) => { ... });
 `withUser` (`src/server/auth/guard.ts`) reads the session cookie and runs the
 handler only for a signed-in, ACTIVE user with a verified email:
 
-- nobody signed in, or the session is unknown, expired or ended: `401 unauthorized`;
+- nobody signed in, or the session is unknown, ended, expired, idle or the
+  user is disabled: `401 unauthorized`;
+- a request that changes data without the session's CSRF token: `403 forbidden`;
 - email not verified: `403 email_not_verified`;
 - `withUser(handler, { allowUnverified: true })` lets an unverified user
   through, for endpoints like `GET /api/v1/me` that tell them to verify.
 
-Sessions are rows in `session`; the cookie `rsvp_session` holds a random token
-whose SHA-256 is stored. `createSession()` makes one; sign-in (ticket 10)
-calls it. Until then only tests create sessions (`signedIn()`).
+Handlers also get `now` (the clock is read once per request) and the `user`,
+including `user.sessionId`.
 
 ## Pages
 
-`/signup` (the form, or an invite-only notice), `/signup/check-email` (with a
-"send a new link" form) and `/verify-email?token=...` (confirms on load, then
-removes the token from the address bar). The emailed link is
-`APP_URL/verify-email?token=...`.
+- `/signup` (the form, or an invite-only notice), `/signup/check-email` (with
+  a "send a new link" form) and `/verify-email?token=...` (confirms on load,
+  then removes the token from the address bar). The emailed link is
+  `APP_URL/verify-email?token=...`.
+- `/login`: one generic error for every failure.
+- Every page in `app/(app)` goes through its layout, which checks the
+  session (and the user's status) on every request and redirects to `/login`
+  when there is none. The header's account menu signs out. Authorization by
+  role (the `(admin)` pages) arrives with ticket 13.

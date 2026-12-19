@@ -9,17 +9,45 @@ export type ApiFailure = ErrorEnvelope["error"] & { status: number };
 export type ApiResult<T> =
   { ok: true; data: T } | { ok: false; error: ApiFailure };
 
+let cachedCsrfToken: string | undefined;
+
+/** Remembers the session's CSRF token (sign-in returns it). */
+export function setCsrfToken(token: string | undefined): void {
+  cachedCsrfToken = token;
+}
+
+/** The token for this session: remembered, or asked of the server once. */
+async function csrfToken(): Promise<string | undefined> {
+  if (cachedCsrfToken) return cachedCsrfToken;
+  try {
+    const response = await fetch("/api/v1/auth/csrf", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) return undefined;
+    const body = (await response.json()) as { csrfToken?: string };
+    cachedCsrfToken = body.csrfToken;
+  } catch {
+    // Fall through: the request goes without it and the server answers.
+  }
+  return cachedCsrfToken;
+}
+
 /**
  * POSTs (or PUTs, PATCHes, DELETEs) JSON to our own API. CSRF-safe by
  * construction: the body is JSON, which a cross-site form can't send; the
  * cookie is SameSite=Lax; and the server checks the Origin header
- * (src/server/http/csrf.ts).
+ * (src/server/http/csrf.ts). Requests from a signed-in user that change
+ * data also need the session's CSRF token: pass `{ csrf: true }` and it is
+ * sent as the `x-csrf-token` header.
  */
 export async function sendJson<T>(
   url: string,
   body: unknown,
   method: "POST" | "PUT" | "PATCH" | "DELETE" = "POST",
+  { csrf = false }: { csrf?: boolean } = {},
 ): Promise<ApiResult<T>> {
+  const token = csrf ? await csrfToken() : undefined;
   let response: Response;
   try {
     response = await fetch(url, {
@@ -28,6 +56,7 @@ export async function sendJson<T>(
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        ...(token ? { "x-csrf-token": token } : {}),
       },
       body: JSON.stringify(body),
     });

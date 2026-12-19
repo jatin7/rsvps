@@ -102,11 +102,13 @@ From `tests/support`:
 | `createVerifiedUser(options?)` | The same, with the email verified. |
 | `createAdmin(options?)` | A verified user with the USER and ADMIN roles. |
 
-Options: `email`, `name`, `verified`, `roles`.
+Options: `email`, `name`, `password`, `verified`, `roles`.
 
 `signedIn(user)` creates a real session row and returns the headers that
-sign that user in: `api.get(path, { headers: await signedIn(user) })`. (Ticket
-10 adds sign-in through the API.)
+sign that user in (the session `cookie` and the matching `x-csrf-token`):
+`api.post(path, { headers: await signedIn(user) })`. To test sign-in itself,
+create the user with a `password` and post to `/api/v1/auth/login`; the
+client keeps the cookie like a browser.
 
 ### Email
 

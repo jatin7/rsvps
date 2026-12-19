@@ -2,6 +2,8 @@
 // Factories set up the "given"; tests then act and assert through the API.
 import { randomBytes } from "node:crypto";
 import { inArray } from "drizzle-orm";
+import { CSRF_HEADER, csrfTokenFor } from "@/server/auth/csrf-token";
+import { hashPassword } from "@/server/auth/password";
 import { createSession, SESSION_COOKIE } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { roles, userRoles, users } from "@/server/db/schema";
@@ -13,6 +15,8 @@ export interface UserOptions {
   name?: string;
   /** Email verified. Default false. */
   verified?: boolean;
+  /** Sets a password (Argon2id-hashed) so the user can sign in. Default none. */
+  password?: string;
   /** Default ["USER"], as for a new signup. */
   roles?: RoleName[];
 }
@@ -34,6 +38,9 @@ export async function createUser(options: UserOptions = {}) {
         email,
         name: options.name ?? `Test User ${sequence}`,
         emailVerifiedAt: options.verified ? new Date() : null,
+        passwordHash: options.password
+          ? await hashPassword(options.password)
+          : null,
       })
       .returning();
     if (roleNames.length > 0) {
@@ -63,11 +70,15 @@ export function createAdmin(options: UserOptions = {}) {
 // sign in through the API, so the cookie is the one the app really issues.
 
 /**
- * A `cookie` header that signs this user in, from a real session row. Pass it
- * as `headers` on a request: `api.get("/api/v1/me", { headers: await signedIn(user) })`.
- * (Ticket 10 adds sign-in through the API itself.)
+ * Headers that sign this user in, from a real session row: the session
+ * `cookie` and the matching `x-csrf-token`. Pass them as `headers`:
+ * `api.get("/api/v1/me", { headers: await signedIn(user) })`. To test the
+ * login endpoint itself, give the user a `password` and post to it instead.
  */
 export async function signedIn(user: { id: string }) {
-  const { token } = await createSession(db(), user.id, new Date());
-  return { cookie: `${SESSION_COOKIE}=${token}` };
+  const { id, token } = await createSession(db(), user.id, new Date());
+  return {
+    cookie: `${SESSION_COOKIE}=${token}`,
+    [CSRF_HEADER]: csrfTokenFor(id),
+  };
 }

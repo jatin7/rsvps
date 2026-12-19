@@ -8,9 +8,14 @@ export default function Home() {
       <p className="text-muted-foreground mb-6 max-w-prose text-lg">
         Invite families to your event and collect their replies.
       </p>
-      <Button asChild>
-        <Link href="/signup">Create an account</Link>
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button asChild>
+          <Link href="/signup">Create an account</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/login">Sign in</Link>
+        </Button>
+      </div>
     </>
   );
 }

@@ -6,7 +6,7 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const PAGES = [
   { name: "home", path: "/" },
-  { name: "dashboard", path: "/dashboard" },
+  { name: "sign in", path: "/login" },
   { name: "admin", path: "/admin" },
   { name: "style guide", path: "/styleguide" },
   { name: "sign up", path: "/signup" },
@@ -97,7 +97,7 @@ test.describe("keyboard", () => {
 
   test("the mobile menu opens with the keyboard", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto("/dashboard");
+    await page.goto("/admin");
     const menu = page.getByRole("button", { name: "Menu" });
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await menu.focus();
@@ -106,7 +106,7 @@ test.describe("keyboard", () => {
     await expect(
       page
         .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: "Dashboard" }),
+        .getByRole("link", { name: "Overview" }),
     ).toBeVisible();
   });
 
@@ -319,5 +319,57 @@ test.describe("verify email page", () => {
       page.getByRole("link", { name: "Get a new link" }),
     ).toBeVisible();
     expect(await scan(page)).toEqual([]);
+  });
+});
+
+test.describe("sign in form", () => {
+  test("shows client-side errors without calling the API", async ({ page }) => {
+    const calls: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/")) calls.push(r.url());
+    });
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByLabel("Email")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(page.getByLabel("Password")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(await scan(page)).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  test("shows one generic message when sign-in fails", async ({ page }) => {
+    await page.route("**/api/v1/auth/login", (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "unauthorized",
+            message: "Invalid email or password.",
+          },
+        }),
+      }),
+    );
+    await page.goto("/login");
+    await page.getByLabel("Email").fill("ana@example.test");
+    await page.getByLabel("Password").fill("not the password");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Invalid email or password.",
+    );
+    // Neither field is singled out.
+    await expect(page.getByLabel("Email")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(page.getByLabel("Password")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
   });
 });
