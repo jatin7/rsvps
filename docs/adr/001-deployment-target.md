@@ -1,6 +1,6 @@
 # ADR-001: Deployment target: our own Linux server, deployed by GitHub Actions
 
-- **Status:** Accepted. Object storage is still to be chosen.
+- **Status:** Accepted. Object storage was decided in [ADR-017](017-flyer-storage.md).
 - **Date:** 2026-12-15. Revised the same day: no Docker, and the server's existing PostgreSQL is used. Revised 2026-12-16 (ticket 05) to document CI checks and approved production deployments.
 - **Decided by:** Product owner
 - **Affects:** 02 (RSVP-11), 05 (RSVP-14), 18 (RSVP-27), 36 (RSVP-45), 48 (RSVP-57), 53 (RSVP-62)
@@ -28,7 +28,7 @@ The app needs:
 | `rsvps-worker` | A systemd service that runs `worker/index.mjs`: pg-boss consumers and the reminder scheduler (ADR-013). |
 | PostgreSQL 18 | The server's existing PostgreSQL. The app uses database `rsvp` and logs in as `rsvp_app`, which can create tables in schema `public`. |
 | Caddy | Installed from Caddy's apt repository. It is the reverse proxy for `rsvp.itmfx.co`, with automatic HTTPS from Let's Encrypt. |
-| Object storage | Not decided yet; see "Still to decide". |
+| Object storage | Local disk behind a storage interface ([ADR-017](017-flyer-storage.md)). |
 
 The service and proxy configuration is kept in [`deploy/`](../../deploy/README.md) in this repository.
 
@@ -66,10 +66,7 @@ The manual workflow **Server check** (`.github/workflows/server-check.yml`) conf
 
 ## Still to decide
 
-- **Object storage, before ticket 18.** Options:
-  - local disk under `/opt/rsvps/storage`, behind the `StoragePort` interface
-  - Garage, an S3-compatible server installed directly on the server
-  - an external S3-compatible bucket
+- **Object storage:** decided in [ADR-017](017-flyer-storage.md) (local disk behind an interface).
 - **Email provider**, in ticket 36.
 - **DNS:** an A record pointing `rsvp.itmfx.co` at the server. Caddy gets the certificate as soon as the record exists.
 - **Network and login hardening of the server**, in ticket 53.

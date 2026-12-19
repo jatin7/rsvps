@@ -11,6 +11,7 @@ export type ErrorCode =
   | "invalid_token"
   | "not_found"
   | "conflict"
+  | "payload_too_large"
   | "rate_limited"
   | "internal_error"
   | "service_unavailable";

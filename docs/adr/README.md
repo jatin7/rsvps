@@ -13,7 +13,7 @@ To change a decision, edit its ADR, or add a new ADR that supersedes it. Then up
 | ADR | Decision | Status |
 |---|---|---|
 | [000](000-stack.md) | Technology stack | Accepted |
-| [001](001-deployment-target.md) | Deploy to our own Linux server with GitHub Actions, without Docker | Accepted; object storage still to choose |
+| [001](001-deployment-target.md) | Deploy to our own Linux server with GitHub Actions, without Docker | Accepted; object storage in ADR-017 |
 | [002](002-registration.md) | Open signup, with an "invite only" switch | Accepted |
 | [003](003-manager-scope.md) | The MANAGER role covers only assigned events | Accepted |
 | [004](004-family-fan-out.md) | Every family member with an email gets the invitation | Accepted |
@@ -31,3 +31,4 @@ To change a decision, edit its ADR, or add a new ADR that supersedes it. Then up
 | [016](016-ui-kit.md) | Tailwind CSS and shadcn/ui (Radix) | Accepted |
 
 New ADRs start from [template.md](template.md).
+| [017](017-flyer-storage.md) | Flyers on the server's disk, behind a storage interface | Accepted (delegated) |

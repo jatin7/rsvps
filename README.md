@@ -19,6 +19,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 15:** done. Event create, list, read, edit and soft delete ([docs/events-api.md](docs/events-api.md)).
 - **Ticket 16:** done. Event create and edit screens with drafts, time zones and a theme-colour preview ([docs/ui.md](docs/ui.md)).
 - **Ticket 17:** done. Rich-text event description, sanitized on the server with an allowlist ([docs/events-api.md](docs/events-api.md)).
+- **Ticket 18:** done. Flyer upload with server-side checks, metadata stripped, stored on the server\'s disk ([docs/events-api.md](docs/events-api.md), [ADR-017](docs/adr/017-flyer-storage.md)).
 
 ## Getting started
 

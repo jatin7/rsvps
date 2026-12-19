@@ -147,6 +147,8 @@ class CookieJar {
 export interface RequestOptions {
   /** Sent as a JSON body with Content-Type: application/json. */
   json?: unknown;
+  /** Sent as multipart/form-data (the boundary is set for you). */
+  form?: FormData;
   headers?: Record<string, string>;
 }
 
@@ -155,6 +157,8 @@ export interface ApiResponse<Body = unknown> {
   headers: Headers;
   /** Parsed JSON when the response is JSON, otherwise the text. */
   body: Body;
+  /** The response body as bytes, for images. */
+  bytes: Buffer;
 }
 
 export interface ApiClientOptions {
@@ -175,7 +179,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
   async function request<Body = unknown>(
     method: string,
     target: string,
-    { json, headers = {} }: RequestOptions = {},
+    { json, form, headers = {} }: RequestOptions = {},
   ): Promise<ApiResponse<Body>> {
     const url = new URL(target, origin);
     const parts = url.pathname
@@ -217,11 +221,12 @@ export function createApiClient(options: ApiClientOptions = {}) {
       if (cookieHeader && !requestHeaders.has("cookie")) {
         requestHeaders.set("cookie", cookieHeader);
       }
-      let body: string | undefined;
+      let body: string | FormData | undefined;
       if (json !== undefined) {
         body = JSON.stringify(json);
         requestHeaders.set("content-type", "application/json");
       }
+      if (form !== undefined) body = form;
       const nextRequest = new NextRequest(url, {
         method,
         headers: requestHeaders,
@@ -233,12 +238,17 @@ export function createApiClient(options: ApiClientOptions = {}) {
     }
 
     cookies.store(response);
-    const text = method === "HEAD" ? "" : await response.text();
+    const bytes =
+      method === "HEAD"
+        ? Buffer.alloc(0)
+        : Buffer.from(await response.arrayBuffer());
+    const text = bytes.toString("utf8");
     const isJson = response.headers.get("content-type")?.includes("json");
     return {
       status: response.status,
       headers: response.headers,
       body: (isJson && text ? JSON.parse(text) : text) as Body,
+      bytes,
     };
   }
 

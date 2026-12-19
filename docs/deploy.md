@@ -128,3 +128,18 @@ and `dist/rsvps-release.tar.gz`:
 `npm run release:check` tries a bundle the way the server runs it: against a
 throwaway database in `DATABASE_URL`, it migrates, seeds, starts
 `server.js` and checks `/api/health`.
+
+## Uploaded files (ticket 18)
+
+Flyers are stored under `STORAGE_DIR`, by default `/opt/rsvps/storage` in
+production ([ADR-017](adr/017-flyer-storage.md)). It sits beside `releases/`
+and `current/`, so a deploy or rollback never touches it. The web service may
+already write to `/opt/rsvps` (`ReadWritePaths`), and the app creates the
+folder on the first upload, so there is nothing to set up. Caddy must never
+serve this folder; images leave only through the app.
+
+**Back this folder up** together with the database (ticket 53). Until then the
+flyers exist only on this disk. Restoring the database without the folder
+leaves events pointing at images that are gone; the app then shows those
+events without a flyer.
+

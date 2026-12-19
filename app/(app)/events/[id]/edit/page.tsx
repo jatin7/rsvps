@@ -39,6 +39,7 @@ export default async function EditEventPage({
         eventId={event.id}
         status={event.status}
         initial={eventToFormValues(event, "")}
+        initialFlyerUrl={event.flyerUrl}
       />
     </>
   );
