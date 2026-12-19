@@ -182,3 +182,27 @@ filter on the list, use this reading.
 - `allowsReminders(event, now)`: the reminder job (ticket 38) must call this
   just before each send, not only when it schedules, so a reminder queued
   before a cancellation sends nothing.
+
+## My events and the event page (ticket 20)
+
+- `/events` lists the signed-in user's own events (never anyone else's, not
+  even for an admin), soonest first: what is still ahead, then past events
+  newest first, then drafts with no start time. `?status=` filters; the filter
+  is plain links so it works without scripts, can be bookmarked and marks the
+  current one with `aria-current`. The API has the same order as
+  `GET /api/v1/events?sort=start` (the default stays `updated`).
+- `/events/:id` is the host's page for one event: the facts, the flyer, the
+  description, a status badge (always a word, never colour alone) and the
+  actions. Someone else's event, or one that doesn't exist, shows the
+  "Page not found" screen and nothing about the event (the API answers 404; the
+  page's own HTTP status can be 200 because the page streams in after the
+  signed-in shell has started).
+- **Publish** shows what is missing when the answer is 422. **Cancel** and
+  **Delete** ask first in a dialog (Escape or "Keep event" changes nothing).
+  **Copy invite link** copies to the clipboard and says so in a toast, which
+  sits in a live region so screen readers announce it; if the browser refuses
+  the clipboard, the link (always shown in a read-only field) is selected and
+  the toast says to copy it by hand.
+- Delete is the soft delete from ticket 15: the event leaves the list and its
+  link stops working at once (ADR-008).
+- Links to the dashboard (33) and invitations (25) come when those exist.

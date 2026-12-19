@@ -21,6 +21,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 17:** done. Rich-text event description, sanitized on the server with an allowlist ([docs/events-api.md](docs/events-api.md)).
 - **Ticket 18:** done. Flyer upload with server-side checks, metadata stripped, stored on the server\'s disk ([docs/events-api.md](docs/events-api.md), [ADR-017](docs/adr/017-flyer-storage.md)).
 - **Ticket 19:** done. Publish and cancel events, an unguessable invite link, and one place that says what each status allows ([docs/events-api.md](docs/events-api.md)).
+- **Ticket 20:** done. My events list and the event page with Publish, Cancel, Delete and one-click copy of the invite link ([docs/events-api.md](docs/events-api.md)).
 
 ## Getting started
 

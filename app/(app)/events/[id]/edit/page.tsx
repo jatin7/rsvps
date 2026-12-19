@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { EventForm } from "@/components/events/event-form";
 import { SESSION_COOKIE, userForSession } from "@/server/auth/session";
@@ -34,6 +35,14 @@ export default async function EditEventPage({
 
   return (
     <>
+      <p className="mb-4">
+        <Link
+          href={`/events/${event.id}`}
+          className="underline underline-offset-4"
+        >
+          ← Back to the event
+        </Link>
+      </p>
       <h1 className="mb-6 text-3xl font-bold">Edit event</h1>
       <EventForm
         eventId={event.id}

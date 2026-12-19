@@ -146,6 +146,10 @@ export const updateEventSchema = z
 
 export const listEventsQuerySchema = z.object({
   status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"]).optional(),
+  // "updated" (the default): the event changed most recently first.
+  // "start": coming up soonest first, then past ones newest first, then
+  // drafts with no start time yet (the "My events" page).
+  sort: z.enum(["updated", "start"]).default("updated"),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
