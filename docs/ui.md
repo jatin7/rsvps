@@ -106,3 +106,38 @@ the "Checks" job.
 
 axe finds roughly a third of accessibility problems. Before a screen ships,
 also tab through it, zoom to 200%, and try it with a screen reader.
+
+## Event form
+
+Ticket 16 (RSVP-25). `/events/new` and `/events/:id/edit` (signed in). The
+component is `src/components/events/event-form.tsx`; its rules are in
+`src/lib/event-form.ts`, built on the shared API schema
+(`src/lib/event-schemas.ts`), so the form and the server agree.
+
+- **Two buttons.** "Save draft" needs only a title. "Save" also needs a start
+  and a time zone (what publishing will need, ticket 19). Both save; neither
+  publishes. An event that isn't a draft shows just "Save".
+- **Times are in the event's zone.** The zone defaults to the browser's and is
+  required. The date fields are wall-clock times in that zone; the form turns
+  them into UTC instants (`src/lib/zoned-time.ts`, daylight saving included)
+  before sending. Every time shown carries the zone's label.
+- **Feedback.** Fields validate when you leave them, then on every change.
+  The server's 422 field messages land on the same fields
+  (`applyServerErrors`); anything else shows at the top.
+- **Unsaved changes.** Closing the tab, or following any link in the app,
+  asks first when the form has edits. Cancel included.
+- **Preview.** The panel shows the invite look with the theme colour as the
+  accent (through the design-token variables) and black or white text,
+  whichever reads better. Checking the host's colour against the page's
+  other colours is ticket 52.
+- **Placeholders** stand in for the description editor (ticket 17) and flyer
+  (ticket 18).
+- **Testing without a database.** `/styleguide/event-form` (development only)
+  renders the form with no sign-in; `tests/e2e/event-form.spec.ts` answers the
+  API calls itself and checks validation, zones, the colour preview, server
+  errors, the unsaved-changes prompt and 360 px width.
+- **A gotcha.** With Cache Components, Next.js keeps the previous page in the
+  DOM, hidden, after a client navigation. In browser tests, prefer
+  `getByRole`/`getByLabel` on the visible page (`.locator("visible=true")`)
+  when a form exists on two pages in one session.
+
