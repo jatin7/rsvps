@@ -27,9 +27,10 @@ import {
   type EventFormValues,
   type SaveMode,
 } from "@/lib/event-form";
-import { applyServerErrors, sendJson } from "@/lib/forms";
+import { applyServerErrors, sendFile, sendJson } from "@/lib/forms";
 import dynamic from "next/dynamic";
 import { EventPreview } from "./event-preview";
+import { FlyerField } from "./flyer-field";
 
 // The zones this browser knows, read on the client only (the server's list
 // could differ and break hydration), and cached so React sees one value.
@@ -85,6 +86,8 @@ interface EventFormProps {
   /** Present when editing; the form then PATCHes instead of POSTing. */
   eventId?: string;
   initial?: EventFormValues;
+  /** Where the saved flyer can be fetched, when there is one. */
+  initialFlyerUrl?: string | null;
   /** Only a draft offers "Save draft"; later states just "Save". */
   status?: "DRAFT" | "PUBLISHED" | "CANCELLED" | "COMPLETED";
   /** Called after a new event is saved. Defaults to opening its edit page. */
@@ -96,6 +99,7 @@ type EventResponse = { event: { id: string } };
 export function EventForm({
   eventId,
   initial = emptyValues,
+  initialFlyerUrl = null,
   status = "DRAFT",
   onCreated,
 }: EventFormProps) {
@@ -108,6 +112,31 @@ export function EventForm({
     () => noZones,
   );
   const modeRef = useRef<SaveMode>("draft");
+  // The flyer is chosen and previewed here, and uploaded when the event is
+  // saved (a new event has no address to upload to before that).
+  const [chosen, setChosen] = useState<{
+    file: File;
+    url: string;
+    saved: boolean;
+  } | null>(null);
+  const [removal, setRemoval] = useState<"none" | "pending" | "done">("none");
+  const [flyerError, setFlyerError] = useState<string>();
+  const chosenUrl = useRef<string>(undefined);
+  useEffect(
+    () => () => {
+      if (chosenUrl.current) URL.revokeObjectURL(chosenUrl.current);
+    },
+    [],
+  );
+  function choose(file: File | null) {
+    if (chosenUrl.current) URL.revokeObjectURL(chosenUrl.current);
+    chosenUrl.current = file ? URL.createObjectURL(file) : undefined;
+    setChosen(file ? { file, url: chosenUrl.current!, saved: false } : null);
+    setFlyerError(undefined);
+    if (file) setRemoval("none");
+  }
+  const flyerPending =
+    (chosen !== null && !chosen.saved) || removal === "pending";
 
   // The resolver validates for the button that was pressed: a draft needs
   // only a title, "Save" also needs a start and a time zone.
@@ -157,7 +186,7 @@ export function EventForm({
   // Warn before leaving with unsaved changes: closing the tab, and following
   // any link inside the app.
   useEffect(() => {
-    if (!isDirty) return;
+    if (!isDirty && !flyerPending) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
@@ -185,7 +214,7 @@ export function EventForm({
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [isDirty]);
+  }, [isDirty, flyerPending]);
 
   async function save(formValues: EventFormValues) {
     setFormError(undefined);
@@ -210,15 +239,58 @@ export function EventForm({
       return;
     }
     reset(formValues);
+    const id = eventId ?? result.data.event.id;
+    const flyerProblem = await saveFlyer(id);
+    if (flyerProblem) setFlyerError(flyerProblem);
     if (eventId) {
-      toast({ title: "Saved", variant: "success" });
+      toast(
+        flyerProblem
+          ? {
+              title: "Saved, but the flyer wasn't",
+              description: flyerProblem,
+              variant: "error",
+            }
+          : { title: "Saved", variant: "success" },
+      );
       router.refresh();
     } else {
-      toast({ title: "Draft saved", variant: "success" });
-      const id = result.data.event.id;
+      toast(
+        flyerProblem
+          ? {
+              title: "Draft saved, but the flyer wasn't",
+              description: `${flyerProblem} Add it again here.`,
+              variant: "error",
+            }
+          : { title: "Draft saved", variant: "success" },
+      );
       if (onCreated) onCreated(id);
       else router.replace(`/events/${id}/edit`);
     }
+  }
+
+  /** Uploads or removes the flyer. Returns a message when it didn't work. */
+  async function saveFlyer(id: string): Promise<string | undefined> {
+    if (chosen && !chosen.saved) {
+      const upload = await sendFile<unknown>(
+        `/api/v1/events/${id}/flyer`,
+        "flyer",
+        chosen.file,
+      );
+      if (!upload.ok) {
+        return upload.error.fields?.flyer?.[0] ?? upload.error.message;
+      }
+      setChosen({ ...chosen, saved: true });
+    } else if (removal === "pending") {
+      const removed = await sendJson<unknown>(
+        `/api/v1/events/${id}/flyer`,
+        undefined,
+        "DELETE",
+        { csrf: true },
+      );
+      if (!removed.ok) return removed.error.message;
+      setRemoval("done");
+    }
+    return undefined;
   }
 
   function submit(mode: SaveMode) {
@@ -351,9 +423,19 @@ export function EventForm({
             setValue("descriptionJson", json, { shouldDirty: true });
           }}
         />
-        <div className="border-border text-muted-foreground rounded-control border border-dashed p-4 text-sm">
-          <p>Flyer: image upload arrives in a later update.</p>
-        </div>
+        <FlyerField
+          savedUrl={removal === "none" ? initialFlyerUrl : null}
+          chosen={chosen}
+          error={flyerError}
+          onChoose={choose}
+          onRemove={() => {
+            if (chosen && !chosen.saved) choose(null);
+            else {
+              choose(null);
+              if (initialFlyerUrl) setRemoval("pending");
+            }
+          }}
+        />
         <div className="flex flex-wrap gap-3">
           {status === "DRAFT" ? (
             <>
@@ -385,7 +467,12 @@ export function EventForm({
       </form>
       <div className="flex min-w-0 flex-col gap-3">
         <h2 className="text-xl font-semibold">Preview</h2>
-        <EventPreview values={values} />
+        <EventPreview
+          values={values}
+          flyerSrc={
+            chosen?.url ?? (removal === "none" ? initialFlyerUrl : null)
+          }
+        />
       </div>
     </div>
   );

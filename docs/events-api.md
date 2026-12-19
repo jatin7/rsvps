@@ -90,3 +90,49 @@ Ctrl/Cmd+] and outdent with Ctrl/Cmd+[. The link panel refuses addresses other
 than web or email. It loads in the browser only (it builds ids with
 `Math.random`, which a prerendered page can't contain).
 
+## Flyer (ticket 18)
+
+One image per event. Storage is the server's disk behind an interface
+([ADR-017](adr/017-flyer-storage.md)); the event row holds only a random key,
+and the API shows only `flyerUrl` (`/api/v1/events/:id/flyer?v=<version>`, or
+`null`), never the key.
+
+| Request                                | Does                                                    |
+| -------------------------------------- | ------------------------------------------------------- |
+| `PUT /api/v1/events/:id/flyer`         | Upload or replace. `multipart/form-data`, field `flyer`. |
+| `GET /api/v1/events/:id/flyer`         | The image, for the owner or an admin. 404 if none.      |
+| `DELETE /api/v1/events/:id/flyer`      | Remove. 204, also when there was none.                  |
+
+Owner or admin only; anyone else gets 404. 30 uploads an hour per user.
+Guests will get the image through the published invite page (ticket 27), not
+through these routes.
+
+**What the server checks** (`src/server/events/flyer.ts`; the browser checks the
+same things first, but only for speed):
+
+- the first bytes must be a JPEG, PNG or WebP, whatever the file is called:
+  SVG, GIF, PDF, executables and text are refused;
+- the file's name and declared type must agree with its bytes (a JPEG called
+  `.png` is refused: "isn't what its name says");
+- at most 5 MB (`413`, and the body is never read past the limit, even if the
+  client lies about its size) and at most 4000 pixels on a side; no
+  animations; anything that doesn't decode is refused.
+
+Every refusal is a `422` (`413` for size) with the message under
+`fields.flyer`, and nothing is stored.
+
+**What is kept** is a new copy: rotated upright if the camera said so, then
+re-encoded with no metadata at all (EXIF, GPS, comments, colour profiles).
+It is stored at `flyers/<128 random bits>.<jpg|png|webp>`. The uploaded name
+is only used for the comparison above and is never stored. A replacement gets a
+new key, and the old file is deleted afterwards; a failed upload leaves the
+current flyer alone.
+
+Responses for the image carry `X-Content-Type-Options: nosniff`, a
+`Content-Security-Policy` of `default-src 'none'; sandbox`, an `ETag`, and
+`Cache-Control: private, no-cache`.
+
+On the form, a chosen image previews at once from the host's own computer and
+is uploaded when the event is saved. If the upload then fails, the event is
+still saved and the reason shows under the flyer.
+

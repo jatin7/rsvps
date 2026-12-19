@@ -12,7 +12,13 @@ import { EventDescription } from "./event-description";
  * becomes the page's accent through the design-token variables (docs/ui.md),
  * and the text on it is black or white, whichever reads better.
  */
-export function EventPreview({ values }: { values: EventFormValues }) {
+export function EventPreview({
+  values,
+  flyerSrc = null,
+}: {
+  values: EventFormValues;
+  flyerSrc?: string | null;
+}) {
   const colour = eventFields.themeColor.safeParse(values.themeColor.trim());
   const accent = colour.success ? colour.data : undefined;
   const zone = values.timeZone.trim();
@@ -44,6 +50,15 @@ export function EventPreview({ values }: { values: EventFormValues }) {
           {values.title.trim() || "Your event title"}
         </p>
       </div>
+      {flyerSrc ? (
+        // A local preview or our own API: next/image can't optimize either.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={flyerSrc}
+          alt="Event flyer"
+          className="max-h-96 w-full object-contain"
+        />
+      ) : null}
       <div className="flex flex-col gap-3 p-5">
         <p className="flex items-start gap-2">
           <CalendarDays aria-hidden className="mt-0.5 size-5 shrink-0" />
@@ -74,9 +89,7 @@ export function EventPreview({ values }: { values: EventFormValues }) {
         {htmlText(values.descriptionHtml) ? (
           <EventDescription html={values.descriptionHtml} />
         ) : null}
-        <p className="text-muted-foreground border-border rounded-control border border-dashed p-3 text-sm">
-          The flyer you add later will appear here.
-        </p>
+
         <span className="bg-primary text-primary-foreground inline-flex min-h-11 items-center justify-center self-start rounded-control px-4 font-medium">
           RSVP
         </span>

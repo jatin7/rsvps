@@ -86,7 +86,8 @@ test("the toolbar works from the keyboard and Tab leaves the editor", async ({
   await expect(editor(page)).toBeFocused();
   await page.keyboard.type("hi");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Save draft" })).toBeFocused();
+  // Next in the page: the flyer picker.
+  await expect(page.locator('input[type="file"]')).toBeFocused();
 });
 
 test("Tab inside a list moves on instead of indenting", async ({ page }) => {
@@ -95,7 +96,8 @@ test("Tab inside a list moves on instead of indenting", async ({ page }) => {
   await toolbar(page).getByRole("button", { name: "Bulleted list" }).click();
   await page.keyboard.type("one");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Save draft" })).toBeFocused();
+  // Next in the page: the flyer picker.
+  await expect(page.locator('input[type="file"]')).toBeFocused();
 });
 
 test("links are added from the toolbar, with a bad address refused", async ({

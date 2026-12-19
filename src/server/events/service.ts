@@ -13,6 +13,7 @@ import { audit } from "@/server/db/audit";
 import { db } from "@/server/db/client";
 import { events } from "@/server/db/schema";
 import { ApiError, notFound } from "@/server/http/errors";
+import { flyerVersion } from "./flyer-service";
 import { activeEvents, findActiveEvent, notDeleted } from "./scope";
 import {
   DESCRIPTION_HTML_MAX,
@@ -40,6 +41,10 @@ export function serializeEvent(event: EventRow) {
     // Sanitized when saved; safe to render as is (ADR-014).
     descriptionHtml: event.descriptionHtml,
     descriptionJson: event.descriptionJson,
+    // Where to fetch the image, never its storage key.
+    flyerUrl: event.flyerObjectKey
+      ? `/api/v1/events/${event.id}/flyer?v=${flyerVersion(event.flyerObjectKey)}`
+      : null,
     publicInviteToken: event.publicInviteToken,
     publishedAt: event.publishedAt?.toISOString() ?? null,
     cancelledAt: event.cancelledAt?.toISOString() ?? null,

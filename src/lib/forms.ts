@@ -88,6 +88,56 @@ export async function sendJson<T>(
 }
 
 /**
+ * Uploads a file (multipart/form-data) to our own API, with the session's
+ * CSRF token. Like sendJson, never throws: a network failure is a result.
+ */
+export async function sendFile<T>(
+  url: string,
+  field: string,
+  file: File,
+  method: "POST" | "PUT" = "PUT",
+): Promise<ApiResult<T>> {
+  const token = await csrfToken();
+  const body = new FormData();
+  body.set(field, file);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      credentials: "same-origin",
+      // No Content-Type: the browser adds it, with the multipart boundary.
+      headers: {
+        Accept: "application/json",
+        ...(token ? { "x-csrf-token": token } : {}),
+      },
+      body,
+    });
+  } catch {
+    return {
+      ok: false,
+      error: {
+        status: 0,
+        code: "service_unavailable",
+        message:
+          "We couldn't reach the server. Check your connection and try again.",
+      },
+    };
+  }
+  const payload: unknown = await response.json().catch(() => null);
+  if (response.ok) return { ok: true, data: payload as T };
+  const error = (payload as Partial<ErrorEnvelope> | null)?.error;
+  return {
+    ok: false,
+    error: {
+      status: response.status,
+      code: error?.code ?? "internal_error",
+      message: error?.message ?? "Something went wrong. Please try again.",
+      fields: error?.fields,
+    },
+  };
+}
+
+/**
  * Puts the server's per-field messages on the form's fields. Messages for a
  * field are joined; anything that isn't a known field (or is form-wide, key
  * `_`) lands on `root.server`, so a form-level error is never lost.
