@@ -6,17 +6,17 @@ import type { ShellUser } from "./nav";
 
 /**
  * The signed-in user's menu: name, links and sign out. Sign-in (ticket 10)
- * supplies the user and the sign-out action; until then no layout passes one.
+ * supplies the user and the sign-out action.
  */
 export function UserMenu({
   user,
   links = [],
-  signOutAction,
+  onSignOut,
 }: {
   user: ShellUser;
   links?: { href: string; label: string }[];
-  /** A server action or URL-backed form handler that ends the session. */
-  signOutAction?: (formData: FormData) => void | Promise<void>;
+  /** Ends the session. */
+  onSignOut?: () => void | Promise<void>;
 }) {
   const item =
     "data-[highlighted]:bg-muted flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-base outline-none";
@@ -50,15 +50,14 @@ export function UserMenu({
               </a>
             </DropdownMenu.Item>
           ))}
-          {signOutAction ? (
-            <form action={signOutAction}>
-              <DropdownMenu.Item asChild>
-                <button type="submit" className={cn(item, "text-left")}>
-                  <LogOut aria-hidden className="size-5" />
-                  Sign out
-                </button>
-              </DropdownMenu.Item>
-            </form>
+          {onSignOut ? (
+            <DropdownMenu.Item
+              onSelect={() => void onSignOut()}
+              className={cn(item, "text-left")}
+            >
+              <LogOut aria-hidden className="size-5" />
+              Sign out
+            </DropdownMenu.Item>
           ) : null}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

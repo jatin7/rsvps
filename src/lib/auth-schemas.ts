@@ -35,3 +35,10 @@ export const verifyEmailSchema = z.object({
 
 export const resendVerificationSchema = z.object({ email: emailField });
 export type ResendInput = z.infer<typeof resendVerificationSchema>;
+
+// No password rules here: sign-in only checks what was typed against the hash.
+export const loginSchema = z.object({
+  email: emailField,
+  password: z.string().min(1, "Enter your password").max(PASSWORD_MAX_LENGTH),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
