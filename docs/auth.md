@@ -1,6 +1,6 @@
 # Accounts, sign-in and sessions
 
-Tickets 09 (RSVP-18, sign-up) and 10 (RSVP-19, sign-in). Decision: [ADR-002](adr/002-registration.md) (who can
+Tickets 09 (RSVP-18, sign-up), 10 (RSVP-19, sign-in) and 11 (RSVP-20, password reset). Decision: [ADR-002](adr/002-registration.md) (who can
 register) and [ADR-011](adr/011-auth-library.md) (our own auth code).
 
 ## Sign-up
@@ -82,6 +82,33 @@ Three layers, all on by default:
    `sendJson(url, body, method, { csrf: true })` (`src/lib/forms.ts`), which
    fetches and remembers the token. Sign-in and sign-up themselves need no
    token: nobody is signed in yet, and the Origin check applies.
+
+## Password reset
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /api/v1/auth/password-reset/request` | `{ email }` | `202 { "status": "reset_requested" }`, always |
+| `POST /api/v1/auth/password-reset/confirm` | `{ token, newPassword }` | `200 { "status": "password_changed" }`, or `400 invalid_token` |
+
+- **Same answer for every address.** Registered, unknown and disabled
+  addresses all get the same 202 and body; only the inbox differs (a disabled
+  account gets nothing).
+- **Token:** 256 random bits, only the SHA-256 stored, single use, 30 minutes.
+  A newer request ends the older link. A wrong, used, expired or
+  other-purpose token all answer `400 invalid_token`. A password the rules
+  reject (422) does not spend the link.
+- **Confirming** sets the new Argon2id hash, ends **every** session of that
+  user (all devices), and writes `user.password_reset` to the audit log
+  (`user.password_reset_requested` for the request; never the token or the
+  password). The user is not signed in afterwards: they sign in with the new
+  password.
+- Resetting through the link proves the inbox, so an unverified email becomes
+  verified.
+- A disabled account can't be reset (the token is spent, nothing changes).
+- Pages: `/forgot-password`, `/reset-password?token=...` (removes the token
+  from the address bar) and `/reset-password/success`. The login page links to
+  "Forgot your password?".
+- Rate limits arrive with ticket 12.
 
 ## Protected endpoints
 
