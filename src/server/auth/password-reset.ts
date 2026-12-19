@@ -9,7 +9,7 @@ import { sql } from "drizzle-orm";
 import { recordAudit } from "@/server/db/audit";
 import { db } from "@/server/db/client";
 import { users } from "@/server/db/schema";
-import { emailPort } from "@/server/email";
+import { sendInBackground } from "@/server/email/background";
 import { env } from "@/server/env";
 import { hashPassword } from "./password";
 import { endAllSessions } from "./session";
@@ -59,7 +59,7 @@ export async function requestPasswordReset(
     });
     return issued;
   });
-  await emailPort().send({
+  sendInBackground({
     to: user.email,
     template: "password-reset",
     data: { name: user.name, resetUrl: resetUrl(token) },

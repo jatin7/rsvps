@@ -1,6 +1,6 @@
 # Accounts, sign-in and sessions
 
-Tickets 09 (RSVP-18, sign-up), 10 (RSVP-19, sign-in) and 11 (RSVP-20, password reset). Decision: [ADR-002](adr/002-registration.md) (who can
+Tickets 09 (RSVP-18, sign-up), 10 (RSVP-19, sign-in), 11 (RSVP-20, password reset) and 12 (RSVP-21, abuse protection, see [rate-limiting](rate-limiting.md)). Decision: [ADR-002](adr/002-registration.md) (who can
 register) and [ADR-011](adr/011-auth-library.md) (our own auth code).
 
 ## Sign-up
@@ -37,7 +37,7 @@ other-purpose token all answer `400 invalid_token`. Spending a token is one
 same link can't both succeed. A resend ends older unused links, so only the
 newest works.
 
-Rate limits on these endpoints arrive with ticket 12.
+Every endpoint here is rate limited: [rate-limiting](rate-limiting.md).
 
 ## Sign-in and sessions
 
@@ -108,7 +108,6 @@ Three layers, all on by default:
 - Pages: `/forgot-password`, `/reset-password?token=...` (removes the token
   from the address bar) and `/reset-password/success`. The login page links to
   "Forgot your password?".
-- Rate limits arrive with ticket 12.
 
 ## Protected endpoints
 

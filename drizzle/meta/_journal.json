@@ -29,6 +29,13 @@
       "when": 1797672225370,
       "tag": "0003_session-token-hash",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797675618267,
+      "tag": "0004_rate-limit-events",
+      "breakpoints": true
     }
   ]
 }

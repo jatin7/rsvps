@@ -10,7 +10,7 @@ import { recordAudit } from "@/server/db/audit";
 import { db } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
 import { roles, userRoles, users } from "@/server/db/schema";
-import { emailPort } from "@/server/email";
+import { sendInBackground } from "@/server/email/background";
 import { env } from "@/server/env";
 import { hashPassword } from "./password";
 import { consumeToken, EMAIL_VERIFY_TTL_MS, issueToken } from "./tokens";
@@ -26,12 +26,12 @@ function verifyUrl(token: string): string {
   return url.toString();
 }
 
-async function sendVerification(
+function sendVerification(
   user: { id: string; name: string; email: string },
   token: string,
   tokenHash: string,
 ) {
-  await emailPort().send({
+  sendInBackground({
     to: user.email,
     template: "verify-email",
     data: { name: user.name, verifyUrl: verifyUrl(token) },
@@ -81,7 +81,7 @@ export async function signUp(
       });
       return { user: user!, token, tokenHash };
     });
-    await sendVerification(created.user, created.token, created.tokenHash);
+    sendVerification(created.user, created.token, created.tokenHash);
   } catch (error) {
     if (!isUniqueViolation(error, EMAIL_UNIQUE_INDEX)) throw error;
     await notifyAlreadyRegistered(input.email, now);
@@ -99,7 +99,7 @@ async function notifyAlreadyRegistered(email: string, now: Date) {
     .from(users)
     .where(sql`lower(${users.email}) = ${email.toLowerCase()}`);
   if (!existing || existing.status !== "ACTIVE") return;
-  await emailPort().send({
+  sendInBackground({
     to: existing.email,
     template: "already-registered",
     data: { name: existing.name, appUrl: env().APP_URL },
@@ -131,7 +131,7 @@ export async function resendVerification(
     ttlMs: EMAIL_VERIFY_TTL_MS,
     now,
   });
-  await sendVerification(user, token, tokenHash);
+  sendVerification(user, token, tokenHash);
 }
 
 /** True if the token was valid: the user's email is now verified. */

@@ -9,18 +9,22 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: ErrorCode;
   readonly fields?: Record<string, string[]>;
+  /** Extra response headers, e.g. Retry-After on a 429. */
+  readonly headers?: Record<string, string>;
 
   constructor(
     status: number,
     code: ErrorCode,
     message: string,
     fields?: Record<string, string[]>,
+    headers?: Record<string, string>,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.fields = fields;
+    this.headers = headers;
   }
 }
 
@@ -32,13 +36,14 @@ export function errorResponse(
   code: ErrorCode,
   message: string,
   fields?: Record<string, string[]>,
+  headers?: Record<string, string>,
 ): Response {
   const body: ErrorEnvelope = {
     error: { code, message, ...(fields ? { fields } : {}) },
   };
   return Response.json(body, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: { "Cache-Control": "no-store", ...headers },
   });
 }
 
@@ -60,7 +65,13 @@ export function fieldErrors(error: ZodError): Record<string, string[]> {
  */
 export function toErrorResponse(error: unknown, route = "API route"): Response {
   if (error instanceof ApiError) {
-    return errorResponse(error.status, error.code, error.message, error.fields);
+    return errorResponse(
+      error.status,
+      error.code,
+      error.message,
+      error.fields,
+      error.headers,
+    );
   }
   if (error instanceof ZodError) {
     return errorResponse(

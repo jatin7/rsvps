@@ -7,6 +7,13 @@ import { recordAudit } from "@/server/db/audit";
 import { db } from "@/server/db/client";
 import { users } from "@/server/db/schema";
 import { hashPassword, verifyPassword } from "./password";
+import {
+  clearLoginFailures,
+  lockoutSecondsLeft,
+  recordLoginFailure,
+} from "@/server/rate-limit/login-lockout";
+import { enforce, tooManyRequests } from "@/server/rate-limit/enforce";
+import { RULES } from "@/server/rate-limit/rules";
 import { createSession, endSession } from "./session";
 
 // Checked when there is no real hash to check, to spend the same time.
@@ -21,8 +28,19 @@ export interface LoginResult {
 /** Signs in, or returns null for any failure. `previous` is ended (the id is rotated). */
 export async function logIn(
   { email, password }: { email: string; password: string },
-  { request, now, ip }: { request: Request; now: Date; ip?: string },
+  {
+    request,
+    now,
+    ip,
+    limitIp,
+  }: { request: Request; now: Date; ip?: string; limitIp?: string },
 ): Promise<LoginResult | null> {
+  // Throttled before any password is checked. The lockout is keyed on the
+  // typed email whether or not it has an account, so it reveals nothing.
+  await enforce(RULES.login, limitIp, now);
+  const wait = await lockoutSecondsLeft(email, now);
+  if (wait > 0) throw tooManyRequests("login-failed.account", wait);
+
   const [user] = await db()
     .select()
     .from(users)
@@ -33,6 +51,7 @@ export async function logIn(
     password,
   );
   if (!user || !user.passwordHash || !passwordOk || user.status !== "ACTIVE") {
+    await recordLoginFailure(email, now);
     await recordAudit(db(), {
       actorUserId: user?.id ?? null,
       action: "auth.login_failed",
@@ -47,6 +66,7 @@ export async function logIn(
     return null;
   }
 
+  await clearLoginFailures(email);
   const session = await db().transaction(async (tx) => {
     // Rotation: whatever session the browser presented ends, and a new
     // token is issued, so a token planted before sign-in is worthless.

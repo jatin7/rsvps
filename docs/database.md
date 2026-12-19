@@ -71,7 +71,7 @@ Migrations must keep the previous release working, so a rollback stays possible.
 
 ## Identity tables
 
-`app_user`, `role`, `user_role`, `session`, `auth_token` and `audit_log` (`src/server/db/schema/identity.ts`).
+`app_user`, `role`, `user_role`, `session`, `auth_token` and `audit_log` (`src/server/db/schema/identity.ts`), and `rate_limit_event` for the rate limiter (`src/server/db/schema/rate-limit.ts`).
 
 - **Tokens:** `auth_token` keeps only `token_hash`, never the token. Hash the token before you look it up or store it.
 - **Sessions:** `session` rows go when the user is deleted. `revoked_at` ends one early.
