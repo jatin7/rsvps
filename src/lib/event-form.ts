@@ -2,6 +2,7 @@
 // them into the instants the API wants, and checks what it can before the
 // server does (ADR-012: the server stays the authority).
 import {
+  DESCRIPTION_TEXT_LIMIT,
   eventDateErrors,
   eventFields,
   type CreateEventInput,
@@ -20,6 +21,21 @@ export interface EventFormValues {
   maxGuestsPerRsvp: string;
   /** "#RRGGBB", or empty for the default look. */
   themeColor: string;
+  /** The editor's HTML; "" when there is no description. */
+  descriptionHtml: string;
+  /** The editor's document, kept so it opens the same next time. */
+  descriptionJson: Record<string, unknown> | null;
+}
+
+/** The words in editor HTML, roughly: enough to count against the limit. */
+export function htmlText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, "")
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&")
+    .trim();
 }
 
 export const EVENT_FORM_FIELDS = [
@@ -31,6 +47,7 @@ export const EVENT_FORM_FIELDS = [
   "rsvpDeadline",
   "maxGuestsPerRsvp",
   "themeColor",
+  "descriptionHtml",
 ] as const satisfies readonly (keyof EventFormValues)[];
 
 /**
@@ -122,7 +139,21 @@ export function validateEventForm(
     if (!colour.success) fail("themeColor", firstIssue(colour));
   }
 
+  if (htmlText(values.descriptionHtml).length > DESCRIPTION_TEXT_LIMIT) {
+    fail(
+      "descriptionHtml",
+      `The description is too long. Use at most ${DESCRIPTION_TEXT_LIMIT.toLocaleString("en-US")} characters.`,
+    );
+  }
+
   return { errors, parsed };
+}
+
+/** Whether there are any words (an empty editor still has "<p></p>"). */
+function hasDescription(values: EventFormValues): boolean {
+  return (
+    values.descriptionJson !== null && htmlText(values.descriptionHtml) !== ""
+  );
 }
 
 /** The body for POST /api/v1/events: only what was filled in. */
@@ -142,6 +173,10 @@ export function toCreatePayload(
     payload.maxGuestsPerRsvp = parsed.maxGuestsPerRsvp;
   }
   if (values.themeColor.trim()) payload.themeColor = values.themeColor.trim();
+  if (hasDescription(values)) {
+    payload.descriptionHtml = values.descriptionHtml;
+    payload.descriptionJson = values.descriptionJson;
+  }
   return payload as CreateEventInput;
 }
 
@@ -156,6 +191,8 @@ export function toUpdatePayload(values: EventFormValues, parsed: Parsed) {
     location: values.location.trim() || null,
     maxGuestsPerRsvp: parsed.maxGuestsPerRsvp ?? null,
     themeColor: values.themeColor.trim() || null,
+    descriptionHtml: hasDescription(values) ? values.descriptionHtml : null,
+    descriptionJson: hasDescription(values) ? values.descriptionJson : null,
   };
 }
 
@@ -170,6 +207,8 @@ export function eventToFormValues(
     rsvpDeadline: string | null;
     maxGuestsPerRsvp: number | null;
     themeColor: string | null;
+    descriptionHtml?: string | null;
+    descriptionJson?: Record<string, unknown> | null;
   },
   fallbackZone: string,
 ): EventFormValues {
@@ -185,5 +224,7 @@ export function eventToFormValues(
     rsvpDeadline: wall(event.rsvpDeadline),
     maxGuestsPerRsvp: event.maxGuestsPerRsvp?.toString() ?? "",
     themeColor: event.themeColor ?? "",
+    descriptionHtml: event.descriptionHtml ?? "",
+    descriptionJson: event.descriptionJson ?? null,
   };
 }

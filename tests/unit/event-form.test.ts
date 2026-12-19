@@ -16,6 +16,8 @@ const empty: EventFormValues = {
   rsvpDeadline: "",
   maxGuestsPerRsvp: "",
   themeColor: "",
+  descriptionHtml: "",
+  descriptionJson: null,
 };
 const filled: EventFormValues = {
   ...empty,
@@ -138,7 +140,53 @@ describe("payloads", () => {
       location: null,
       maxGuestsPerRsvp: null,
       themeColor: null,
+      descriptionHtml: null,
+      descriptionJson: null,
     });
+  });
+
+  it("an empty editor counts as no description", () => {
+    const blank = {
+      ...empty,
+      title: "x",
+      descriptionHtml: "<p></p>",
+      descriptionJson: { type: "doc" },
+    };
+    const { parsed } = validateEventForm(blank, "draft");
+    expect(toCreatePayload(blank, parsed)).not.toHaveProperty(
+      "descriptionHtml",
+    );
+    expect(toUpdatePayload(blank, parsed)).toMatchObject({
+      descriptionHtml: null,
+      descriptionJson: null,
+    });
+  });
+
+  it("sends the description with its document, and counts words not markup", () => {
+    const withText = {
+      ...empty,
+      title: "x",
+      descriptionHtml: "<h2>Hi</h2><p>a &amp; b</p>",
+      descriptionJson: { type: "doc" },
+    };
+    const { parsed, errors } = validateEventForm(withText, "draft");
+    expect(errors).toEqual({});
+    expect(toCreatePayload(withText, parsed)).toMatchObject({
+      descriptionHtml: "<h2>Hi</h2><p>a &amp; b</p>",
+      descriptionJson: { type: "doc" },
+    });
+    const long = {
+      ...withText,
+      descriptionHtml: `<p>${"a".repeat(10_001)}</p>`,
+    };
+    expect(validateEventForm(long, "draft").errors.descriptionHtml).toContain(
+      "too long",
+    );
+    const justFits = {
+      ...withText,
+      descriptionHtml: `<p><strong>${"a".repeat(10_000)}</strong></p>`,
+    };
+    expect(validateEventForm(justFits, "draft").errors).toEqual({});
   });
 
   it("an event loads back into the form in its own zone", () => {
