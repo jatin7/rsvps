@@ -1,6 +1,6 @@
 // What the event endpoints do. Ownership comes first: an event that isn't the
 // caller's is a 404, the same as one that doesn't exist (docs/rbac.md).
-import { and, desc, eq, type SQL } from "drizzle-orm";
+import { and, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   eventDateErrors,
@@ -12,8 +12,10 @@ import type { AuthUser } from "@/server/auth/session";
 import { audit } from "@/server/db/audit";
 import { db } from "@/server/db/client";
 import { events } from "@/server/db/schema";
+import { env } from "@/server/env";
 import { ApiError, notFound } from "@/server/http/errors";
 import { flyerVersion } from "./flyer-service";
+import { DEFAULT_DURATION_HOURS, effectiveStatus } from "./lifecycle";
 import { activeEvents, findActiveEvent, notDeleted } from "./scope";
 import {
   DESCRIPTION_HTML_MAX,
@@ -26,11 +28,12 @@ import {
 type EventRow = typeof events.$inferSelect;
 
 /** The event as the API shows it. */
-export function serializeEvent(event: EventRow) {
+export function serializeEvent(event: EventRow, now: Date) {
   return {
     id: event.id,
     title: event.title,
-    status: event.status,
+    // A published event that has ended reads as COMPLETED (lifecycle.ts).
+    status: effectiveStatus(event, now),
     startsAt: event.startsAt?.toISOString() ?? null,
     endsAt: event.endsAt?.toISOString() ?? null,
     timeZone: event.timeZone,
@@ -46,6 +49,10 @@ export function serializeEvent(event: EventRow) {
       ? `/api/v1/events/${event.id}/flyer?v=${flyerVersion(event.flyerObjectKey)}`
       : null,
     publicInviteToken: event.publicInviteToken,
+    // The general link to share (ADR-007); null until the event is published.
+    inviteUrl: event.publicInviteToken
+      ? `${new URL(env().APP_URL).origin}/i/${event.publicInviteToken}`
+      : null,
     publishedAt: event.publishedAt?.toISOString() ?? null,
     cancelledAt: event.cancelledAt?.toISOString() ?? null,
     createdAt: event.createdAt.toISOString(),
@@ -136,13 +143,36 @@ export async function createEventFor(
   });
 }
 
+/**
+ * Narrows to an effective status. Published events that have ended count as
+ * COMPLETED, so the filter has to know about them (lifecycle.ts).
+ */
+function statusCondition(status: EventRow["status"], now: Date): SQL {
+  const ended = sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_DURATION_HOURS})) <= ${now.toISOString()}::timestamptz`;
+  switch (status) {
+    case "PUBLISHED":
+      return and(
+        eq(events.status, "PUBLISHED"),
+        sql`not coalesce(${ended}, false)`,
+      )!;
+    case "COMPLETED":
+      return or(
+        eq(events.status, "COMPLETED"),
+        and(eq(events.status, "PUBLISHED"), sql`coalesce(${ended}, false)`),
+      )!;
+    default:
+      return eq(events.status, status);
+  }
+}
+
 export async function listEventsFor(
   user: AuthUser,
   query: { status?: EventRow["status"]; limit: number; offset: number },
+  now: Date,
 ) {
   const conditions: (SQL | undefined)[] = [
     eq(events.ownerUserId, user.id),
-    query.status ? eq(events.status, query.status) : undefined,
+    query.status ? statusCondition(query.status, now) : undefined,
   ];
   return activeEvents(db(), ...conditions)
     .orderBy(desc(events.updatedAt), desc(events.id))

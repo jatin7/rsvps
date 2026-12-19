@@ -26,7 +26,7 @@ export default async function EditEventPage({
 
   let event;
   try {
-    event = serializeEvent(await loadEventFor(user, id));
+    event = serializeEvent(await loadEventFor(user, id), new Date());
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
