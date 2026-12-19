@@ -136,3 +136,49 @@ On the form, a chosen image previews at once from the host's own computer and
 is uploaded when the event is saved. If the upload then fails, the event is
 still saved and the reason shows under the flyer.
 
+## Publish, cancel and finish (ticket 19)
+
+An event moves one way: **DRAFT → PUBLISHED → CANCELLED**, and a published
+event that has ended reads as **COMPLETED**. Nothing moves back. The rules live
+in `src/server/events/lifecycle.ts`, and every later feature (the invite page,
+RSVPs, reminders) asks that file instead of checking `status` itself.
+
+| Request                           | Does                                               |
+| --------------------------------- | -------------------------------------------------- |
+| `POST /api/v1/events/:id/publish` | Draft → PUBLISHED, and the invite link is created. |
+| `POST /api/v1/events/:id/cancel`  | PUBLISHED → CANCELLED.                             |
+
+Both are for the owner or an admin (others get 404), need the CSRF token, are
+audited (`event.published`, `event.cancelled`) and return the event.
+
+**Publishing** needs a title, a time zone and a start time that hasn't passed.
+If anything is missing the answer is `422` with every problem at once under
+`error.fields` (`title`, `startsAt`, `timeZone`), and nothing changes. A
+published event gets `publicInviteToken`: 192 random bits from the operating
+system's secure generator, shown as 32 URL-safe characters. It holds no event
+id, owner, date or title, so it can't be guessed or counted up to, and it is
+made once: it never changes while the event lives. The event now also shows
+`inviteUrl` (`<APP_URL>/i/<token>`, ADR-007), `null` for a draft.
+
+**Cancelling** keeps the link working so the invite page can say "cancelled"
+(ticket 27); it does not delete anything. `cancelledAt` is set.
+
+**Wrong moves** are `409 conflict` with a message that says why ("It is still a
+draft", "It is already published", "It has been cancelled", "It is over"). Two
+requests at once can't both win: the change only applies to the status it
+expects.
+
+**Finished events** are worked out when read, not stored: a published event is
+COMPLETED once its end time has passed, or four hours after its start when it
+has no end time. So nothing has to run at the right moment, and moving the end
+time takes effect at once. The `status` in every response, and the `?status=`
+filter on the list, use this reading.
+
+**For the features that come next** (all in `lifecycle.ts`, pure functions):
+
+- `acceptsResponses(event, now)` / `assertAcceptsResponses(event, now)`: RSVPs
+  and invitations (tickets 27, 28). Only a live published event takes them; the
+  assert throws the 409 with the right message.
+- `allowsReminders(event, now)`: the reminder job (ticket 38) must call this
+  just before each send, not only when it schedules, so a reminder queued
+  before a cancellation sends nothing.

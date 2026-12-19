@@ -85,7 +85,7 @@ export const PUT = withUser<Context>(async (request, { user, params, now }) => {
   await setFlyerFor(user, event, processed, clientIp(request));
   const updated = await loadEventFor(user, event.id);
   return Response.json(
-    { event: serializeEvent(updated) },
+    { event: serializeEvent(updated, now) },
     { headers: noStore },
   );
 });

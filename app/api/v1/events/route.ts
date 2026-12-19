@@ -12,13 +12,13 @@ import { RULES } from "@/server/rate-limit/rules";
 const noStore = { "Cache-Control": "no-store" };
 
 /** GET /api/v1/events: the caller's own events, newest change first. */
-export const GET = withUser(async (request, { user }) => {
+export const GET = withUser(async (request, { user, now }) => {
   const query = listEventsQuerySchema.parse(
     Object.fromEntries(new URL(request.url).searchParams),
   );
-  const rows = await listEventsFor(user, query);
+  const rows = await listEventsFor(user, query, now);
   return Response.json(
-    { events: rows.map(serializeEvent) },
+    { events: rows.map((row) => serializeEvent(row, now)) },
     { headers: noStore },
   );
 });
@@ -32,7 +32,7 @@ export const POST = withUser(async (request, { user, now }) => {
   await enforce(RULES.eventCreate, user.id, now);
   const event = await createEventFor(user, input, clientIp(request));
   return Response.json(
-    { event: serializeEvent(event) },
+    { event: serializeEvent(event, now) },
     {
       status: 201,
       headers: { ...noStore, Location: `/api/v1/events/${event.id}` },
