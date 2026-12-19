@@ -30,3 +30,26 @@ export async function recordAudit(
     ip: event.ip,
   });
 }
+
+/**
+ * The usual way to record something a signed-in person did:
+ * `audit(tx, user, "user.roles_changed", { type: "user", id }, { from, to })`.
+ * Pass the transaction that makes the change so both commit or neither does.
+ */
+export function audit(
+  database: Pick<Database, "insert">,
+  actor: { id: string },
+  action: string,
+  target?: { type: string; id: string },
+  metadata?: Record<string, unknown>,
+  ip?: string,
+): Promise<void> {
+  return recordAudit(database, {
+    actorUserId: actor.id,
+    action,
+    targetType: target?.type,
+    targetId: target?.id,
+    metadata,
+    ip,
+  });
+}

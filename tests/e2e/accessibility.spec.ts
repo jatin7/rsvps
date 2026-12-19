@@ -87,7 +87,7 @@ test.describe("keyboard", () => {
 
   test("the mobile menu opens with the keyboard", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto("/admin");
+    await page.goto("/login");
     const menu = page.getByRole("button", { name: "Menu" });
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await menu.focus();
@@ -96,7 +96,7 @@ test.describe("keyboard", () => {
     await expect(
       page
         .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: "Overview" }),
+        .getByRole("link", { name: "Sign in" }),
     ).toBeVisible();
   });
 
@@ -509,4 +509,9 @@ test.describe("throttled requests", () => {
       "30 minutes",
     );
   });
+});
+
+test("anonymous visitors to /admin are sent to sign in", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/login/);
 });

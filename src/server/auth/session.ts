@@ -4,7 +4,7 @@
 // calls createSession(); every protected endpoint goes through withUser().
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
-import { sessions, users } from "@/server/db/schema";
+import { roles, sessions, userRoles, users } from "@/server/db/schema";
 import { hashToken, newToken } from "./tokens";
 
 export const SESSION_COOKIE = "rsvp_session";
@@ -15,6 +15,8 @@ export const SESSION_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Activity is recorded at most this often, to spare the database. */
 const TOUCH_AFTER_MS = 5 * 60 * 1000;
 
+export type RoleName = (typeof roles.$inferSelect)["name"];
+
 export interface AuthUser {
   /** The session this request belongs to. */
   sessionId: string;
@@ -22,6 +24,8 @@ export interface AuthUser {
   name: string;
   email: string;
   emailVerifiedAt: Date | null;
+  /** Read from the database on every request, so a change applies at once. */
+  roles: RoleName[];
 }
 
 export async function createSession(
@@ -105,7 +109,12 @@ export async function userForSession(
   }
   const { lastActiveAt: _unused, ...user } = row;
   void _unused;
-  return user;
+  const roleRows = await database
+    .select({ name: roles.name })
+    .from(userRoles)
+    .innerJoin(roles, eq(roles.id, userRoles.roleId))
+    .where(eq(userRoles.userId, user.id));
+  return { ...user, roles: roleRows.map((r) => r.name) };
 }
 
 /** The signed-in user for this request, or null (see userForSession). */
