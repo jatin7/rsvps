@@ -35,12 +35,14 @@ export const events = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
     title: text().notNull(),
-    startsAt: instant().notNull(),
+    // Required once the event leaves DRAFT (check below); a draft can be
+    // saved with just a title.
+    startsAt: instant(),
     endsAt: instant(),
     // IANA name such as "America/Chicago". The start time is a UTC instant;
     // this is the zone the host meant, used to show it the way they did.
     // Checked against the IANA database by the app (src/lib/time-zone.ts).
-    timeZone: text().notNull(),
+    timeZone: text(),
     location: text(),
     // Sanitized HTML for display, and the editor's own document it came from
     // (ADR-014). Never trust description_html that didn't pass the sanitizer.
@@ -68,6 +70,10 @@ export const events = pgTable(
     index("event_owner_user_id_idx").on(t.ownerUserId),
     index("event_status_idx").on(t.status),
     index("event_starts_at_idx").on(t.startsAt),
+    check(
+      "event_schedule_required_after_draft",
+      sql`${t.status} = 'DRAFT' OR (${t.startsAt} IS NOT NULL AND ${t.timeZone} IS NOT NULL)`,
+    ),
     check("event_ends_after_start", sql`${t.endsAt} >= ${t.startsAt}`),
     check("event_max_guests_positive", sql`${t.maxGuestsPerRsvp} >= 1`),
     check(

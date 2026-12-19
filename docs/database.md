@@ -99,7 +99,7 @@ Lint can't catch everything, so reviewers also check:
 
 `event` and `event_collaborator` (`src/server/db/schema/events.ts`, ticket 14).
 
-- **Required:** `owner_user_id`, `title`, `starts_at` and `time_zone`. The time zone is an IANA name such as `America/Chicago`. The database only refuses a blank one; the app checks the name is real with `isValidTimeZone()` (`src/lib/time-zone.ts`) before it saves.
+- **Required:** `owner_user_id` and `title`. `starts_at` and `time_zone` are required too, but only once the event leaves `DRAFT` (a check enforces it), so a draft can be saved with just a title (ticket 15). The time zone is an IANA name such as `America/Chicago`. The database only refuses a blank one; the app checks the name is real with `isValidTimeZone()` (`src/lib/time-zone.ts`) before it saves.
 - **Times:** `starts_at`, `ends_at` and `rsvp_deadline` are instants (`timestamptz`). The time zone says how the host meant to show them; it never changes the instant.
 - **Constraints** (the database refuses these rows): `ends_at >= starts_at`, `rsvp_deadline <= starts_at`, `max_guests_per_rsvp >= 1`, a non-blank title, and `theme_color` as `#RRGGBB`. Optional columns left empty (null) pass the checks that involve them.
 - **Status:** `DRAFT`, `PUBLISHED`, `CANCELLED` or `COMPLETED`. New events are drafts. `public_invite_token` stays null until publish (ticket 18) and is unique. It is the public link (ADR-007), so it is stored as is.

@@ -16,6 +16,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 12:** done. Rate limits per address and per email, login lockout, and no email enumeration ([docs/rate-limiting.md](docs/rate-limiting.md)).
 - **Ticket 13:** done. Roles, ownership checks (404 for what isn\'t yours), admin API and audit ([docs/rbac.md](docs/rbac.md)).
 - **Ticket 14:** done. Event and collaborator tables, constraints and the soft-delete scope ([docs/database.md](docs/database.md)).
+- **Ticket 15:** done. Event create, list, read, edit and soft delete ([docs/events-api.md](docs/events-api.md)).
 
 ## Getting started
 
