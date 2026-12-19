@@ -102,9 +102,11 @@ From `tests/support`:
 | `createVerifiedUser(options?)` | The same, with the email verified. |
 | `createAdmin(options?)` | A verified user with the USER and ADMIN roles. |
 
-Options: `email`, `name`, `verified`, `roles`. A signed-in session cookie
-factory arrives with login in ticket 10; it will sign in through the API so
-the cookie is the one the app really issues.
+Options: `email`, `name`, `verified`, `roles`.
+
+`signedIn(user)` creates a real session row and returns the headers that
+sign that user in: `api.get(path, { headers: await signedIn(user) })`. (Ticket
+10 adds sign-in through the API.)
 
 ### Email
 

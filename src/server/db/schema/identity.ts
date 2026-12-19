@@ -77,6 +77,9 @@ export const sessions = pgTable(
     userId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    // SHA-256 of the random token in the session cookie. The token itself is
+    // never stored.
+    tokenHash: text().notNull().unique("session_token_hash_key"),
     expiresAt: instant().notNull(),
     revokedAt: instant(),
     ipHash: text(),

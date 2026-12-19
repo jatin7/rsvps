@@ -4,6 +4,7 @@ export {
   createAdmin,
   createUser,
   createVerifiedUser,
+  signedIn,
   type UserOptions,
 } from "./factories";
 export {

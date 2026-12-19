@@ -45,6 +45,8 @@ const schema = databaseSchema.extend(emailSchema.shape).extend({
   APP_URL: z.url("must be a full URL, e.g. https://rsvp.example.com"),
   BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
   APP_VERSION: z.string().min(1).default("dev"),
+  // Who may register (ADR-002).
+  SIGNUP_MODE: z.enum(["open", "invite_only"]).default("open"),
 });
 
 export type Env = z.infer<typeof schema>;

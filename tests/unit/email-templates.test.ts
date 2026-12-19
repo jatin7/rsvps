@@ -7,6 +7,7 @@ import {
 
 const data = {
   "verify-email": { name: "Ana", verifyUrl: "https://rsvp.test/verify?t=abc" },
+  "already-registered": { name: "Ana", appUrl: "https://rsvp.test/" },
   "password-reset": { name: "Ana", resetUrl: "https://rsvp.test/reset?t=abc" },
   "user-invite": {
     inviterName: "Bo",

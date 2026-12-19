@@ -23,7 +23,7 @@ To change a decision, edit its ADR, or add a new ADR that supersedes it. Then up
 | [008](008-event-deletion.md) | Events are soft-deleted, then purged | Accepted |
 | [009](009-reminder-timing.md) | Reminder timing, and events published late | Accepted |
 | [010](010-orm.md) | Drizzle ORM and SQL migrations | Accepted |
-| [011](011-auth-library.md) | Better Auth with database sessions | Accepted |
+| [011](011-auth-library.md) | Own auth code with Argon2id and database sessions (Better Auth dropped, amended 2026-12-19) | Accepted |
 | [012](012-validation.md) | Zod for validation | Accepted |
 | [013](013-job-queue.md) | pg-boss job queue in PostgreSQL | Accepted |
 | [014](014-rich-text.md) | TipTap editor and server-side sanitize-html | Accepted |

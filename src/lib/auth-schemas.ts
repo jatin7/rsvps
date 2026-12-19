@@ -1,0 +1,37 @@
+// The shapes the auth endpoints accept. Shared by the API and the forms, so a
+// rule is written once (ADR-012). No server imports here: the browser loads it.
+import { z } from "zod";
+
+export const PASSWORD_MIN_LENGTH = 12;
+// Argon2 hashes any length, but an upper bound stops a huge body being hashed.
+export const PASSWORD_MAX_LENGTH = 128;
+
+export const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254, "Enter a valid email address")
+  .pipe(z.email("Enter a valid email address"));
+
+export const passwordField = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+  .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters`);
+
+export const signupSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Enter your name")
+    .max(100, "Use at most 100 characters"),
+  email: emailField,
+  password: passwordField,
+});
+export type SignupInput = z.infer<typeof signupSchema>;
+
+export const verifyEmailSchema = z.object({
+  token: z.string().trim().min(1, "The link is missing its token").max(200),
+});
+
+export const resendVerificationSchema = z.object({ email: emailField });
+export type ResendInput = z.infer<typeof resendVerificationSchema>;
