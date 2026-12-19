@@ -6,6 +6,10 @@ import { isValidTimeZone } from "./time-zone";
 export const TITLE_MAX = 200;
 export const LOCATION_MAX = 300;
 export const MAX_GUESTS_LIMIT = 1000;
+/** What the server will even look at; it then cleans and limits it again. */
+export const DESCRIPTION_HTML_INPUT_MAX = 100_000;
+export const DESCRIPTION_JSON_INPUT_MAX = 200_000;
+export const DESCRIPTION_TEXT_LIMIT = 10_000;
 
 const instant = z.iso
   .datetime({
@@ -39,6 +43,28 @@ export const eventFields = {
   themeColor: z
     .string()
     .regex(/^#[0-9A-Fa-f]{6}$/, "Use a colour like #1A2B3C."),
+  // The editor's HTML and its own document. The server sanitizes the HTML
+  // and cleans the document before storing either (ADR-014).
+  descriptionHtml: z
+    .string()
+    .max(DESCRIPTION_HTML_INPUT_MAX, "The description is too long."),
+  descriptionJson: z
+    .record(z.string(), z.unknown())
+    .refine(
+      (doc) => JSON.stringify(doc).length <= DESCRIPTION_JSON_INPUT_MAX,
+      "The description is too long.",
+    ),
+};
+
+const descriptionTogether = (value: {
+  descriptionHtml?: unknown;
+  descriptionJson?: unknown;
+}) =>
+  (value.descriptionHtml === undefined) ===
+  (value.descriptionJson === undefined);
+const descriptionTogetherIssue = {
+  message: "Send descriptionHtml and descriptionJson together.",
+  path: ["descriptionJson"],
 };
 
 interface Dates {
@@ -88,7 +114,10 @@ export const createEventSchema = z
     rsvpDeadline: eventFields.rsvpDeadline.optional(),
     maxGuestsPerRsvp: eventFields.maxGuestsPerRsvp.optional(),
     themeColor: eventFields.themeColor.optional(),
+    descriptionHtml: eventFields.descriptionHtml.optional(),
+    descriptionJson: eventFields.descriptionJson.optional(),
   })
+  .refine(descriptionTogether, descriptionTogetherIssue)
   .superRefine(checkDates);
 
 /**
@@ -105,8 +134,11 @@ export const updateEventSchema = z
     rsvpDeadline: eventFields.rsvpDeadline.nullable(),
     maxGuestsPerRsvp: eventFields.maxGuestsPerRsvp.nullable(),
     themeColor: eventFields.themeColor.nullable(),
+    descriptionHtml: eventFields.descriptionHtml.nullable(),
+    descriptionJson: eventFields.descriptionJson.nullable(),
   })
   .partial()
+  .refine(descriptionTogether, descriptionTogetherIssue)
   .superRefine(checkDates)
   .refine((value) => Object.keys(value).length > 0, {
     message: "Send at least one field to change.",

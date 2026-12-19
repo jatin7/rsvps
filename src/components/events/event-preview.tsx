@@ -1,9 +1,11 @@
 import { CalendarDays, MapPin, Users } from "lucide-react";
 import type { CSSProperties } from "react";
 import { readableTextColor } from "@/lib/color";
+import { htmlText } from "@/lib/event-form";
 import type { EventFormValues } from "@/lib/event-form";
 import { eventFields } from "@/lib/event-schemas";
 import { formatInZone, wallTimeToInstant } from "@/lib/zoned-time";
+import { EventDescription } from "./event-description";
 
 /**
  * How the invite page will look, live as the host types. The theme colour
@@ -69,8 +71,11 @@ export function EventPreview({ values }: { values: EventFormValues }) {
             </span>
           </p>
         ) : null}
+        {htmlText(values.descriptionHtml) ? (
+          <EventDescription html={values.descriptionHtml} />
+        ) : null}
         <p className="text-muted-foreground border-border rounded-control border border-dashed p-3 text-sm">
-          The description and flyer you add later will appear here.
+          The flyer you add later will appear here.
         </p>
         <span className="bg-primary text-primary-foreground inline-flex min-h-11 items-center justify-center self-start rounded-control px-4 font-medium">
           RSVP

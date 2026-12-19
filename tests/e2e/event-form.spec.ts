@@ -14,6 +14,10 @@ async function open(page: Page) {
   await page.goto(PATH);
   // The browser's time zone is applied once the page has hydrated.
   await expect(page.getByLabel(/^Time zone/)).not.toHaveValue("");
+  // The description editor loads in the browser only.
+  await expect(
+    page.getByRole("textbox", { name: /^Description/ }),
+  ).toBeVisible();
 }
 
 test.use({ timezoneId: "America/Chicago" });

@@ -51,3 +51,42 @@ working: code that resolves a link must use `findActiveEventByToken`
 `event.deleted`, each written in the same transaction as the change. A user
 may create 30 events an hour (429 with `Retry-After`; see
 [rate-limiting](rate-limiting.md)).
+
+## Description (ticket 17)
+
+Events have a rich-text description: `descriptionHtml` (what is shown) and
+`descriptionJson` (the editor's own document, so it reopens the same way).
+Send both together, or neither; send both as `null` to clear them.
+
+**The server sanitizes on every save** (`src/server/events/sanitize.ts`),
+whatever the browser sent. The allowlist is `p br h2 h3 strong em ul ol li a`.
+Links keep only `href` (http, https or mailto; anything else, including
+`javascript:` hidden with tabs, newlines or entities, turns the link into plain
+text) and always get `rel="noopener noreferrer nofollow"`. No `style`, `class`,
+`id`, `on*` or `data-*` attribute survives. `script` and `style` are removed
+with their contents; every other element (`iframe`, `svg`, `img`, `form`, `h1`,
+`div` ...) is removed and its text kept. The editor document is cleaned the same
+way: unknown nodes, marks and attributes are dropped, links with a bad address
+lose the link, and nesting is capped.
+
+- **Only stored HTML is rendered**, through `EventDescription`
+  (`src/components/events/event-description.tsx`), the one component for the
+  host's screens and the public invite page (ticket 27), so both look the same.
+- **Limits:** 10,000 characters of text (markup not counted), 40,000 characters
+  of stored HTML. Over the limit is a 422 on `descriptionHtml`. The server
+  won't even look at more than 100,000 characters of HTML or 200,000 of JSON.
+- **Empty is none:** a description with no words is stored as `null`.
+- Tests: `tests/unit/sanitize.test.ts` (about 50 hostile payloads, each also
+  checked to be stable when sanitized again), `tests/api/event-description.test.ts`.
+
+## Editor
+
+`src/components/events/description-editor.tsx`, TipTap (ADR-014): bold, italic,
+two heading levels, bulleted and numbered lists, links. It can't produce
+anything else. It is keyboard accessible: the toolbar is one tab stop with
+arrow keys, Home and End to move along it; pressed state is announced; **Tab
+never indents a list** (that would trap keyboard users), indent with
+Ctrl/Cmd+] and outdent with Ctrl/Cmd+[. The link panel refuses addresses other
+than web or email. It loads in the browser only (it builds ids with
+`Math.random`, which a prerendered page can't contain).
+

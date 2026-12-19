@@ -28,6 +28,7 @@ import {
   type SaveMode,
 } from "@/lib/event-form";
 import { applyServerErrors, sendJson } from "@/lib/forms";
+import dynamic from "next/dynamic";
 import { EventPreview } from "./event-preview";
 
 // The zones this browser knows, read on the client only (the server's list
@@ -49,6 +50,22 @@ function browserZones(): string[] {
   return cachedZones;
 }
 
+// The editor is browser-only: it builds its own ids with Math.random, which a
+// prerendered page can't contain. Until it loads, a same-size placeholder
+// keeps the layout still.
+const DescriptionEditor = dynamic(
+  () =>
+    import("./description-editor").then((module) => module.DescriptionEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <p role="status" className="text-muted-foreground min-h-40 text-sm">
+        Loading the description editor�
+      </p>
+    ),
+  },
+);
+
 const LEAVE_MESSAGE = "You have unsaved changes. Leave without saving?";
 
 const emptyValues: EventFormValues = {
@@ -60,6 +77,8 @@ const emptyValues: EventFormValues = {
   rsvpDeadline: "",
   maxGuestsPerRsvp: "",
   themeColor: "",
+  descriptionHtml: "",
+  descriptionJson: null,
 };
 
 interface EventFormProps {
@@ -318,8 +337,21 @@ export function EventForm({
             }
           />
         </div>
-        <div className="border-border text-muted-foreground flex flex-col gap-2 rounded-control border border-dashed p-4 text-sm">
-          <p>Description: a rich-text editor arrives in a later update.</p>
+        <DescriptionEditor
+          label="Description (optional)"
+          hint="Tell guests what to expect. Use headings, lists and links."
+          error={errors.descriptionHtml?.message}
+          initialHtml={initial.descriptionHtml}
+          initialJson={initial.descriptionJson}
+          onChange={({ html, json }) => {
+            setValue("descriptionHtml", html, {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
+            setValue("descriptionJson", json, { shouldDirty: true });
+          }}
+        />
+        <div className="border-border text-muted-foreground rounded-control border border-dashed p-4 text-sm">
           <p>Flyer: image upload arrives in a later update.</p>
         </div>
         <div className="flex flex-wrap gap-3">
