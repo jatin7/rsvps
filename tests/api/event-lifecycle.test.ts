@@ -320,3 +320,44 @@ describe("a published event that has ended", () => {
     expect(await list("DRAFT")).toEqual([]);
   });
 });
+
+describe("the list sorted by start", () => {
+  it("soonest first, then past (newest first), then undated drafts", async () => {
+    const user = await createVerifiedUser();
+    const headers = await signedIn(user);
+    const day = 86_400_000;
+    const mk = (title: string, offset: number | null) =>
+      createEvent({
+        ownerUserId: user.id,
+        title,
+        startsAt: offset === null ? null : new Date(Date.now() + offset * day),
+        timeZone: offset === null ? null : "UTC",
+      });
+    await mk("far", 30);
+    await mk("undated", null);
+    await mk("old", -30);
+    await mk("soon", 2);
+    await mk("recent", -2);
+    // Someone else's event never shows.
+    await createEvent({ title: "not mine" });
+    const r = await api.get<{ events: { title: string }[] }>(
+      "/api/v1/events?sort=start",
+      { headers },
+    );
+    expect(r.body.events.map((e) => e.title)).toEqual([
+      "soon",
+      "far",
+      "recent",
+      "old",
+      "undated",
+    ]);
+  });
+
+  it("rejects an unknown sort", async () => {
+    const user = await createVerifiedUser();
+    const r = await api.get<Errors>("/api/v1/events?sort=random", {
+      headers: await signedIn(user),
+    });
+    expect(r.status).toBe(422);
+  });
+});

@@ -167,15 +167,32 @@ function statusCondition(status: EventRow["status"], now: Date): SQL {
 
 export async function listEventsFor(
   user: AuthUser,
-  query: { status?: EventRow["status"]; limit: number; offset: number },
+  query: {
+    status?: EventRow["status"];
+    sort?: "updated" | "start";
+    limit: number;
+    offset: number;
+  },
   now: Date,
 ) {
   const conditions: (SQL | undefined)[] = [
     eq(events.ownerUserId, user.id),
     query.status ? statusCondition(query.status, now) : undefined,
   ];
+  const order =
+    query.sort === "start"
+      ? [
+          // Undated drafts last, then what is still ahead (soonest first),
+          // then what is past (most recent first).
+          sql`${events.startsAt} is null`,
+          sql`${events.startsAt} < ${now.toISOString()}::timestamptz`,
+          sql`case when ${events.startsAt} >= ${now.toISOString()}::timestamptz then ${events.startsAt} end asc`,
+          sql`case when ${events.startsAt} < ${now.toISOString()}::timestamptz then ${events.startsAt} end desc`,
+          desc(events.id),
+        ]
+      : [desc(events.updatedAt), desc(events.id)];
   return activeEvents(db(), ...conditions)
-    .orderBy(desc(events.updatedAt), desc(events.id))
+    .orderBy(...order)
     .limit(query.limit)
     .offset(query.offset);
 }

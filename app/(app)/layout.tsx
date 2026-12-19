@@ -33,6 +33,7 @@ async function SignedInShell({ children }: { children: ReactNode }) {
     <AppShell
       nav={[
         { href: "/", label: "Home" },
+        { href: "/events", label: "My events" },
         { href: "/dashboard", label: "Dashboard" },
       ]}
       userMenu={<AccountMenu name={user.name} email={user.email} />}
