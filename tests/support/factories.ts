@@ -6,7 +6,7 @@ import { CSRF_HEADER, csrfTokenFor } from "@/server/auth/csrf-token";
 import { hashPassword } from "@/server/auth/password";
 import { createSession, SESSION_COOKIE } from "@/server/auth/session";
 import { db } from "@/server/db/client";
-import { roles, userRoles, users } from "@/server/db/schema";
+import { events, roles, userRoles, users } from "@/server/db/schema";
 
 type RoleName = (typeof roles.$inferSelect)["name"];
 
@@ -81,4 +81,25 @@ export async function signedIn(user: { id: string }) {
     cookie: `${SESSION_COOKIE}=${token}`,
     [CSRF_HEADER]: csrfTokenFor(id),
   };
+}
+
+/**
+ * An event in the database, owned by `ownerUserId` (a user is created when
+ * none is given). Starts in a week, in Chicago, as a draft.
+ */
+export async function createEvent(
+  options: Partial<typeof events.$inferInsert> = {},
+) {
+  const ownerUserId = options.ownerUserId ?? (await createVerifiedUser()).id;
+  const [event] = await db()
+    .insert(events)
+    .values({
+      title: "Backyard party",
+      startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      timeZone: "America/Chicago",
+      ...options,
+      ownerUserId,
+    })
+    .returning();
+  return event!;
 }

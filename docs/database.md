@@ -94,3 +94,17 @@ Lint can't catch everything, so reviewers also check:
 - [ ] A table or column name chosen at run time comes from a fixed list in code, never from the request.
 - [ ] The generated migration SQL matches the intent, and keeps the previous release working.
 - [ ] A new table follows the conventions above.
+
+## Event tables
+
+`event` and `event_collaborator` (`src/server/db/schema/events.ts`, ticket 14).
+
+- **Required:** `owner_user_id`, `title`, `starts_at` and `time_zone`. The time zone is an IANA name such as `America/Chicago`. The database only refuses a blank one; the app checks the name is real with `isValidTimeZone()` (`src/lib/time-zone.ts`) before it saves.
+- **Times:** `starts_at`, `ends_at` and `rsvp_deadline` are instants (`timestamptz`). The time zone says how the host meant to show them; it never changes the instant.
+- **Constraints** (the database refuses these rows): `ends_at >= starts_at`, `rsvp_deadline <= starts_at`, `max_guests_per_rsvp >= 1`, a non-blank title, and `theme_color` as `#RRGGBB`. Optional columns left empty (null) pass the checks that involve them.
+- **Status:** `DRAFT`, `PUBLISHED`, `CANCELLED` or `COMPLETED`. New events are drafts. `public_invite_token` stays null until publish (ticket 18) and is unique. It is the public link (ADR-007), so it is stored as is.
+- **Soft delete (ADR-008):** deleting sets `deleted_at`. Read events through `src/server/events/scope.ts` (`activeEvents`, `findActiveEvent`), which leaves deleted ones out, so a deleted event can't show up in a list or behind a link. Only the delete, restore and purge jobs use `includeDeleted`.
+- **Owner:** a user who still has events can't be deleted (`ON DELETE RESTRICT`); how account deletion treats events is decided in ticket 50.
+- **Collaborators:** one row per user per event, with the role `MANAGER` (ADR-003). They go when the event or the user is deleted.
+- **Descriptions:** `description_json` is the editor's own document and `description_html` the sanitized copy for display (ADR-014). Never render HTML that didn't pass the sanitizer.
+
