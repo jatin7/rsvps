@@ -41,7 +41,11 @@ describe("identity schema", () => {
     const user = await createUser();
     await db()
       .insert(sessions)
-      .values({ userId: user.id, expiresAt: inOneHour() });
+      .values({
+        userId: user.id,
+        tokenHash: hash("session"),
+        expiresAt: inOneHour(),
+      });
     await db()
       .insert(authTokens)
       .values({

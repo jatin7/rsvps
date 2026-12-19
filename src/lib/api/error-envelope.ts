@@ -7,6 +7,8 @@ export type ErrorCode =
   | "validation"
   | "unauthorized"
   | "forbidden"
+  | "email_not_verified"
+  | "invalid_token"
   | "not_found"
   | "conflict"
   | "rate_limited"

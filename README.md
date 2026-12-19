@@ -8,8 +8,9 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 02:** done. The application skeleton is in place, with a health check and the standard error format.
 - **Ticket 03:** done. PostgreSQL with Drizzle, migrations, and a seed for the roles. No features yet.
 - **Ticket 04:** done. The API test harness: real route handlers against a real PostgreSQL, one database per test file, a recording email port, and the clock as a parameter ([docs/testing.md](docs/testing.md)).
-- **Ticket 08:** done. The app shell, design tokens, accessible base components, error pages and the form pattern ([docs/ui.md](docs/ui.md)).
 - **Ticket 05:** done. CI on every pull request, and deploys to production after approval, with rollback ([docs/deploy.md](docs/deploy.md)).
+- **Ticket 08:** done. The app shell, design tokens, accessible base components, error pages and the form pattern ([docs/ui.md](docs/ui.md)).
+- **Ticket 09:** done. Sign-up with email verification, and the guard for protected endpoints ([docs/auth.md](docs/auth.md)).
 
 ## Getting started
 

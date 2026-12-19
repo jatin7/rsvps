@@ -9,6 +9,9 @@ const PAGES = [
   { name: "dashboard", path: "/dashboard" },
   { name: "admin", path: "/admin" },
   { name: "style guide", path: "/styleguide" },
+  { name: "sign up", path: "/signup" },
+  { name: "check your email", path: "/signup/check-email" },
+  { name: "verify email (no token)", path: "/verify-email" },
   { name: "404", path: "/this-page-does-not-exist" },
 ];
 
@@ -188,6 +191,133 @@ test.describe("form errors", () => {
     await expect(
       page.getByRole("region", { name: /Notifications/ }),
     ).toBeAttached();
+    expect(await scan(page)).toEqual([]);
+  });
+});
+
+test.describe("sign up form", () => {
+  test("shows client-side errors linked to each field, without calling the API", async ({
+    page,
+  }) => {
+    const calls: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/")) calls.push(r.url());
+    });
+    await page.goto("/signup");
+    await page.getByLabel("Password").fill("short");
+    await page.getByRole("button", { name: "Create account" }).click();
+
+    for (const [label, text] of [
+      ["Your name", "Enter your name"],
+      ["Email", "Enter a valid email address"],
+      ["Password", "Use at least 12 characters"],
+    ] as const) {
+      const field = page.getByLabel(label);
+      await expect(field).toHaveAttribute("aria-invalid", "true");
+      const ids = ((await field.getAttribute("aria-describedby")) ?? "").split(
+        " ",
+      );
+      const texts = await Promise.all(
+        ids.map((id) => page.locator(`[id="${id}"]`).innerText()),
+      );
+      expect(texts.join(" ")).toContain(text);
+    }
+    expect(await scan(page)).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  test("shows a server error on the right field", async ({ page }) => {
+    await page.route("**/api/v1/auth/signup", (route) =>
+      route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "validation",
+            message: "Some fields are invalid.",
+            fields: { password: ["Choose a less common password."] },
+          },
+        }),
+      }),
+    );
+    await page.goto("/signup");
+    await page.getByLabel("Your name").fill("Ana Lima");
+    await page.getByLabel("Email").fill("ana@example.test");
+    await page.getByLabel("Password").fill("a long enough password");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(
+      page.getByText("Choose a less common password."),
+    ).toBeVisible();
+    await expect(page.getByLabel("Password")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+
+  test("goes to the check-email page after a successful signup", async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/auth/signup", (route) =>
+      route.fulfill({
+        status: 202,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "check_your_email" }),
+      }),
+    );
+    await page.goto("/signup");
+    await page.getByLabel("Your name").fill("Ana Lima");
+    await page.getByLabel("Email").fill("ana@example.test");
+    await page.getByLabel("Password").fill("a long enough password");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page).toHaveURL(/\/signup\/check-email$/);
+    await expect(
+      page.getByRole("heading", { name: "Check your email" }),
+    ).toBeVisible();
+    expect(page.url()).not.toContain("example.test");
+  });
+});
+
+test.describe("verify email page", () => {
+  test("confirms the email and removes the token from the address bar", async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/auth/verify-email", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "verified" }),
+      }),
+    );
+    await page.goto("/verify-email?token=abc123");
+    await expect(
+      page.getByRole("heading", { name: "Email confirmed" }),
+    ).toBeVisible();
+    expect(page.url()).not.toContain("token");
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test("says what to do when the link is invalid or expired", async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/auth/verify-email", (route) =>
+      route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "invalid_token",
+            message: "This link is invalid or has expired. Request a new one.",
+          },
+        }),
+      }),
+    );
+    await page.goto("/verify-email?token=old");
+    await expect(page.locator("main").getByRole("alert")).toContainText(
+      "invalid or has expired",
+    );
+    await expect(
+      page.getByRole("link", { name: "Get a new link" }),
+    ).toBeVisible();
     expect(await scan(page)).toEqual([]);
   });
 });

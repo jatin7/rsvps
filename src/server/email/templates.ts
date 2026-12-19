@@ -84,6 +84,21 @@ const templates = {
       }),
     }),
   },
+  "already-registered": {
+    schema: z.object({ name: z.string().min(1), appUrl: link }),
+    render: ({ name, appUrl }) => ({
+      subject: "You already have an RSVP account",
+      ...layout({
+        heading: "You already have an account",
+        paragraphs: [
+          `Hi ${name},`,
+          "Someone tried to sign up for RSVP with this email address, but you already have an account. Sign in instead, or reset your password if you have forgotten it.",
+        ],
+        action: { label: "Open RSVP", url: appUrl },
+        footer: FOOTER_IGNORE,
+      }),
+    }),
+  },
   "password-reset": {
     schema: z.object({ name: z.string().min(1), resetUrl: link }),
     render: ({ name, resetUrl }) => ({
