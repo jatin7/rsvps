@@ -4,7 +4,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 
 ## Status
 
-- **Ticket 01:** in progress. The architecture and product decisions are recorded, and most await product-owner sign-off.
+- **Ticket 01:** done. The architecture and product decisions are recorded and signed off ([docs/adr](docs/adr/README.md)).
 - **Ticket 02:** done. The application skeleton is in place, with a health check and the standard error format.
 - **Ticket 03:** done. PostgreSQL with Drizzle, migrations, and a seed for the roles. No features yet.
 - **Ticket 04:** done. The API test harness: real route handlers against a real PostgreSQL, one database per test file, a recording email port, and the clock as a parameter ([docs/testing.md](docs/testing.md)).
