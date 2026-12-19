@@ -37,7 +37,7 @@ describe("event table", () => {
       maxGuestsPerRsvp: null,
       timeZone: "America/Chicago",
     });
-    expect(event.startsAt.toISOString()).toBe("2027-06-01T18:00:00.000Z");
+    expect(event.startsAt?.toISOString()).toBe("2027-06-01T18:00:00.000Z");
   });
 
   it("accepts the boundaries: end = start, deadline = start, 1 guest", async () => {
@@ -80,19 +80,29 @@ describe("event table", () => {
     });
   }
 
-  it("requires a title, start and time zone", async () => {
+  it("lets a draft have just a title, but nothing else without a schedule", async () => {
     const owner = await createVerifiedUser();
-    const missing = (values: Record<string, unknown>) =>
+    const insert = (values: Record<string, unknown>) =>
       rejection(
         db()
           .insert(events)
           .values({ ownerUserId: owner.id, ...values } as never),
       );
-    const all = { title: "x", startsAt: start, timeZone: "UTC" };
-    expect(await missing({ ...all, title: undefined })).toBeTruthy();
-    expect(await missing({ ...all, startsAt: undefined })).toBeTruthy();
-    expect(await missing({ ...all, timeZone: undefined })).toBeTruthy();
-    expect(await missing(all)).toBeNull();
+    expect(await insert({ title: "x" })).toBeNull();
+    expect(await insert({})).toBeTruthy();
+    for (const status of ["PUBLISHED", "CANCELLED", "COMPLETED"]) {
+      const base = { title: "x", status };
+      expect(await insert(base)).toBe("event_schedule_required_after_draft");
+      expect(await insert({ ...base, startsAt: start })).toBe(
+        "event_schedule_required_after_draft",
+      );
+      expect(await insert({ ...base, timeZone: "UTC" })).toBe(
+        "event_schedule_required_after_draft",
+      );
+      expect(
+        await insert({ ...base, startsAt: start, timeZone: "UTC" }),
+      ).toBeNull();
+    }
   });
 
   it("rejects an unknown status", async () => {
@@ -138,7 +148,7 @@ describe("event table", () => {
       .select()
       .from(events)
       .where(eq(events.id, event.id));
-    expect(row!.startsAt.toISOString()).toBe("2027-03-14T07:30:00.000Z");
+    expect(row!.startsAt?.toISOString()).toBe("2027-03-14T07:30:00.000Z");
     expect(row!.timeZone).toBe("Pacific/Auckland");
   });
 

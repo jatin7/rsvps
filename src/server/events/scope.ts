@@ -40,3 +40,19 @@ export function includeDeleted(
     .from(events)
     .where(and(...conditions));
 }
+
+/**
+ * An event by its public invite token, or undefined when the token is
+ * unknown or the event was deleted. The invite pages (tickets 20 onwards)
+ * use this, so a deleted event's link stops working (ADR-008).
+ */
+export async function findActiveEventByToken(
+  database: Pick<Database, "select">,
+  token: string,
+) {
+  const [event] = await activeEvents(
+    database,
+    eq(events.publicInviteToken, token),
+  ).limit(1);
+  return event;
+}

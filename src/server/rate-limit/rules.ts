@@ -13,6 +13,8 @@ export const RULES = {
   signupEmail: { name: "signup.email", limit: 3, windowMs: HOUR },
   resendIp: { name: "resend-verification.ip", limit: 10, windowMs: HOUR },
   resendEmail: { name: "resend-verification.email", limit: 3, windowMs: HOUR },
+  // Per signed-in user, so one account can't flood the system with events.
+  eventCreate: { name: "event-create.user", limit: 30, windowMs: HOUR },
   resetIp: { name: "password-reset.ip", limit: 10, windowMs: HOUR },
   resetEmail: { name: "password-reset.email", limit: 3, windowMs: HOUR },
   /** Verifying an email and confirming a reset: tokens can't be guessed, this is housekeeping. */
