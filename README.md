@@ -15,6 +15,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 11:** done. Password reset with single-use, 30-minute links that end every session ([docs/auth.md](docs/auth.md)).
 - **Ticket 12:** done. Rate limits per address and per email, login lockout, and no email enumeration ([docs/rate-limiting.md](docs/rate-limiting.md)).
 - **Ticket 13:** done. Roles, ownership checks (404 for what isn\'t yours), admin API and audit ([docs/rbac.md](docs/rbac.md)).
+- **Ticket 14:** done. Event and collaborator tables, constraints and the soft-delete scope ([docs/database.md](docs/database.md)).
 
 ## Getting started
 

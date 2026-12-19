@@ -2,6 +2,7 @@
 export { outbox } from "./email";
 export {
   createAdmin,
+  createEvent,
   createUser,
   createVerifiedUser,
   signedIn,
