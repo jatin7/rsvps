@@ -460,3 +460,53 @@ test.describe("password reset pages", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("throttled requests", () => {
+  test("sign in shows how long to wait, not which limit was hit", async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/auth/login", (route) =>
+      route.fulfill({
+        status: 429,
+        contentType: "application/json",
+        headers: { "Retry-After": "300" },
+        body: JSON.stringify({
+          error: {
+            code: "rate_limited",
+            message: "Too many attempts. Try again in 5 minutes.",
+          },
+        }),
+      }),
+    );
+    await page.goto("/login");
+    await page.getByLabel("Email").fill("ana@example.test");
+    await page.getByLabel("Password").fill("whatever it is");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Too many attempts. Try again in 5 minutes.",
+    );
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test("forgot password shows the wait too", async ({ page }) => {
+    await page.route("**/api/v1/auth/password-reset/request", (route) =>
+      route.fulfill({
+        status: 429,
+        contentType: "application/json",
+        headers: { "Retry-After": "1800" },
+        body: JSON.stringify({
+          error: {
+            code: "rate_limited",
+            message: "Too many attempts. Try again in 30 minutes.",
+          },
+        }),
+      }),
+    );
+    await page.goto("/forgot-password");
+    await page.getByLabel("Email").fill("ana@example.test");
+    await page.getByRole("button", { name: "Send reset link" }).click();
+    await expect(page.locator("main").getByRole("alert")).toContainText(
+      "30 minutes",
+    );
+  });
+});

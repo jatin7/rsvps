@@ -1,7 +1,9 @@
 import { verifyEmailSchema } from "@/lib/auth-schemas";
 import { verifyEmail } from "@/server/auth/email-verification";
-import { clientIp } from "@/server/http/client-ip";
+import { clientIp, clientIpForLimits } from "@/server/http/client-ip";
 import { ApiError, withErrorHandling } from "@/server/http/errors";
+import { enforce } from "@/server/rate-limit/enforce";
+import { RULES } from "@/server/rate-limit/rules";
 
 /**
  * POST /api/v1/auth/verify-email { token }.
@@ -12,8 +14,10 @@ export const POST = withErrorHandling(async (request) => {
   const { token } = verifyEmailSchema.parse(
     await request.json().catch(() => null),
   );
+  const now = new Date();
+  await enforce(RULES.tokenConfirm, clientIpForLimits(request), now);
   const ok = await verifyEmail(token, {
-    now: new Date(),
+    now,
     ip: clientIp(request),
   });
   if (!ok) {
