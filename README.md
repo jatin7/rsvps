@@ -12,6 +12,7 @@ A web app for hosts to invite families to events and collect RSVPs. Guests answe
 - **Ticket 08:** done. The app shell, design tokens, accessible base components, error pages and the form pattern ([docs/ui.md](docs/ui.md)).
 - **Ticket 09:** done. Sign-up with email verification, and the guard for protected endpoints ([docs/auth.md](docs/auth.md)).
 - **Ticket 10:** done. Sign-in, sign-out, session timeouts and CSRF tokens ([docs/auth.md](docs/auth.md)).
+- **Ticket 11:** done. Password reset with single-use, 30-minute links that end every session ([docs/auth.md](docs/auth.md)).
 
 ## Getting started
 

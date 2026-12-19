@@ -42,3 +42,29 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password").max(PASSWORD_MAX_LENGTH),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const passwordResetRequestSchema = z.object({ email: emailField });
+export type PasswordResetRequestInput = z.infer<
+  typeof passwordResetRequestSchema
+>;
+
+// The browser form asks for a new password twice; the API only takes one.
+export const passwordResetConfirmSchema = z.object({
+  token: z.string().min(1).max(200),
+  newPassword: passwordField,
+});
+export type PasswordResetConfirmInput = z.infer<
+  typeof passwordResetConfirmSchema
+>;
+
+// The reset form: the new password typed twice. Only `newPassword` is sent.
+export const resetPasswordFormSchema = z
+  .object({
+    newPassword: passwordField,
+    confirmPassword: z.string().min(1, "Type the new password again"),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "The passwords don't match",
+  });
+export type ResetPasswordFormInput = z.infer<typeof resetPasswordFormSchema>;

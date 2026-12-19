@@ -1,19 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { PAGES } from "./pages";
 
 // WCAG 2.2 A and AA rules, including colour contrast.
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
-const PAGES = [
-  { name: "home", path: "/" },
-  { name: "sign in", path: "/login" },
-  { name: "admin", path: "/admin" },
-  { name: "style guide", path: "/styleguide" },
-  { name: "sign up", path: "/signup" },
-  { name: "check your email", path: "/signup/check-email" },
-  { name: "verify email (no token)", path: "/verify-email" },
-  { name: "404", path: "/this-page-does-not-exist" },
-];
 
 // 320 px is the smallest width the app supports; 1280 px is a laptop.
 const WIDTHS = [320, 1280];
@@ -371,5 +361,102 @@ test.describe("sign in form", () => {
       "aria-invalid",
       "true",
     );
+  });
+});
+
+test.describe("password reset pages", () => {
+  test("forgot password shows the same message and no address", async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/auth/password-reset/request", (route) =>
+      route.fulfill({
+        status: 202,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "reset_requested" }),
+      }),
+    );
+    await page.goto("/forgot-password");
+    await page.getByRole("button", { name: "Send reset link" }).click();
+    await expect(page.getByLabel("Email")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await page.getByLabel("Email").fill("ana@example.test");
+    await page.getByRole("button", { name: "Send reset link" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Check your email" }),
+    ).toBeVisible();
+    expect(page.url()).not.toContain("example.test");
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test("reset form checks the passwords match, then goes to the success page", async ({
+    page,
+  }) => {
+    let body: unknown;
+    await page.route("**/api/v1/auth/password-reset/confirm", (route) => {
+      body = route.request().postDataJSON();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "password_changed" }),
+      });
+    });
+    await page.goto("/reset-password?token=abc123");
+    // Once the page has loaded it takes the token out of the address bar.
+    await expect(page).not.toHaveURL(/token/);
+    await page
+      .getByRole("textbox", { name: /^New password \(required\)$/ })
+      .fill("a brand new passphrase");
+    await page.getByLabel("New password again").fill("something different!!");
+    await page.getByRole("button", { name: "Change password" }).click();
+    await expect(page.getByLabel("New password again")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(await scan(page)).toEqual([]);
+
+    await page.getByLabel("New password again").fill("a brand new passphrase");
+    await page.getByRole("button", { name: "Change password" }).click();
+    await expect(page).toHaveURL(/\/reset-password\/success$/);
+    expect(body).toEqual({
+      token: "abc123",
+      newPassword: "a brand new passphrase",
+    });
+  });
+
+  test("an expired link says what to do", async ({ page }) => {
+    await page.route("**/api/v1/auth/password-reset/confirm", (route) =>
+      route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "invalid_token",
+            message: "This link is invalid or has expired. Request a new one.",
+          },
+        }),
+      }),
+    );
+    await page.goto("/reset-password?token=old");
+    await page
+      .getByRole("textbox", { name: /^New password \(required\)$/ })
+      .fill("a brand new passphrase");
+    await page.getByLabel("New password again").fill("a brand new passphrase");
+    await page.getByRole("button", { name: "Change password" }).click();
+    await expect(page.locator("main").getByRole("alert")).toContainText(
+      "invalid or has expired",
+    );
+    await expect(
+      page.getByRole("link", { name: "Get a new link" }),
+    ).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test("a reset page without a token offers a new link", async ({ page }) => {
+    await page.goto("/reset-password");
+    await expect(
+      page.getByRole("link", { name: "Get a new link" }),
+    ).toBeVisible();
   });
 });
